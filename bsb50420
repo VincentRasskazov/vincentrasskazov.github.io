@@ -1,0 +1,5006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Zoom Roleplay Studio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+  /* ==========================================================================
+     1. RESET & DESIGN TOKENS
+     ========================================================================== */
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  :root {
+    --bg-app: #0f1115;
+    --bg-panel: #161920;
+    --bg-card: #1d212b;
+    --bg-card-hover: #242936;
+    --bg-input: #111318;
+    --border-subtle: #2b3140;
+    --border-strong: #3b4459;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+
+    /* Authentic Zoom Palette */
+    --zoom-bg: #1a1a1a;
+    --zoom-tile: #242424;
+    --zoom-toolbar: #1c1c1c;
+    --zoom-blue: #0e71eb;
+    --zoom-blue-hover: #0b5cc4;
+    --zoom-green: #2ecc71;
+    --zoom-green-glow: rgba(46, 204, 113, 0.35);
+    --zoom-share-green: #23d160;
+    --zoom-red: #e02828;
+    --zoom-red-hover: #c51f1f;
+    --zoom-amber: #f59e0b;
+
+    --font-sans: "Segoe UI", "Lato", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg-app);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: inherit;
+    font-size: inherit;
+    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  input, textarea, select {
+    font-family: inherit;
+    color: var(--text-primary);
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--zoom-blue);
+    box-shadow: 0 0 0 2px rgba(14, 113, 235, 0.25);
+  }
+
+  input[type="range"] {
+    padding: 0;
+    border: none;
+    background: transparent;
+    accent-color: var(--zoom-blue);
+    cursor: pointer;
+  }
+
+  input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--zoom-blue);
+    cursor: pointer;
+  }
+
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #333a4a;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #475166;
+  }
+
+  .hidden { display: none !important; }
+
+  /* Common Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--zoom-blue);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--zoom-blue-hover);
+  }
+  .btn-secondary {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--bg-card-hover);
+    border-color: var(--border-strong);
+  }
+  .btn-danger {
+    background: var(--zoom-red);
+    color: #fff;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: var(--zoom-red-hover);
+  }
+  .btn-amber {
+    background: var(--zoom-amber);
+    color: #111;
+  }
+  .btn-amber:hover:not(:disabled) {
+    background: #d97706;
+  }
+  .btn-success {
+    background: #16a34a;
+    color: #fff;
+  }
+  .btn-success:hover:not(:disabled) {
+    background: #15803d;
+  }
+  .btn-sm {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+  .btn-xs {
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+  .btn-icon {
+    padding: 6px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn-icon:hover:not(:disabled) {
+    background: var(--bg-card-hover);
+  }
+
+  /* ==========================================================================
+     2. VIEW A — PRE-MEETING LOBBY / SETUP STUDIO
+     ========================================================================== */
+  #view-lobby {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .lobby-header {
+    flex-shrink: 0;
+    height: 60px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #0e71eb, #2563eb);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(14, 113, 235, 0.35);
+  }
+
+  .brand-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .lobby-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .save-indicator {
+    font-size: 11px;
+    color: var(--zoom-green);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 99px;
+    background: rgba(46, 204, 113, 0.1);
+    border: 1px solid rgba(46, 204, 113, 0.25);
+  }
+
+  .lobby-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 22px 40px;
+  }
+
+  .lobby-grid {
+    max-width: 1480px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+
+  @media (max-width: 1120px) {
+    .lobby-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .lobby-col {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .panel-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .panel-title {
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-primary);
+  }
+
+  .panel-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: rgba(14, 113, 235, 0.16);
+    color: #60a5fa;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .field label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .field-hint {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .transcript-textarea {
+    width: 100%;
+    min-height: 250px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.55;
+    resize: vertical;
+    padding: 12px;
+  }
+
+  .transcript-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  /* Participant Cards */
+  .participants-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .participant-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .participant-card.is-human {
+    border-color: rgba(14, 113, 235, 0.55);
+    background: linear-gradient(180deg, rgba(14, 113, 235, 0.08), var(--bg-card));
+  }
+
+  .pcard-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .pcard-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    color: #fff;
+    flex-shrink: 0;
+    letter-spacing: 0.02em;
+  }
+
+  .pcard-key-badge {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.09);
+    color: #fff;
+  }
+
+  .pcard-role-tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 99px;
+  }
+  .pcard-role-tag.human {
+    background: rgba(14, 113, 235, 0.2);
+    color: #60a5fa;
+  }
+  .pcard-role-tag.ai {
+    background: rgba(46, 204, 113, 0.16);
+    color: #4ade80;
+  }
+
+  .swatch-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .swatch-btn {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .swatch-btn:hover {
+    transform: scale(1.12);
+  }
+  .swatch-btn.active {
+    border-color: #fff;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+  }
+
+  .voice-controls {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    align-items: end;
+  }
+
+  .sliders-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  /* Hardware Preview */
+  .webcam-preview-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #111;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .webcam-preview-wrap video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .webcam-preview-wrap video.mirrored {
+    transform: scaleX(-1);
+  }
+
+  .webcam-overlay-status {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    background: rgba(0, 0, 0, 0.72);
+    padding: 4px 9px;
+    border-radius: 5px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .meter-track {
+    width: 100%;
+    height: 10px;
+    background: #0d0f14;
+    border-radius: 99px;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .meter-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #22c55e 0%, #eab308 75%, #ef4444 100%);
+    transition: width 0.05s linear;
+  }
+
+  .quality-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .quality-opt {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .quality-opt.active {
+    border-color: var(--zoom-blue);
+    background: rgba(14, 113, 235, 0.14);
+  }
+  .quality-opt strong {
+    font-size: 12.5px;
+  }
+  .quality-opt span {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .mic-check-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mic-check-box video {
+    width: 100%;
+    max-height: 150px;
+    border-radius: 6px;
+    background: #000;
+  }
+
+  /* Dropzone */
+  .dropzone {
+    border: 2px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.02);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--zoom-blue);
+    background: rgba(14, 113, 235, 0.08);
+  }
+
+  .file-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    font-size: 12.5px;
+  }
+  .file-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  .file-badge.pdf { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+  .file-badge.docx { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+
+  /* ==========================================================================
+     3. VIEW B — LIVE MEETING STUDIO (DUAL-ZONE LAYOUT)
+     ========================================================================== */
+  #view-studio {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    background: #090a0d;
+  }
+
+  /* Top Dock Mode (Default / Eye-Contact Mode) */
+  #view-studio.dock-top {
+    flex-direction: column;
+  }
+  #view-studio.dock-top #director-panel {
+    width: 100%;
+    height: 185px;
+    min-height: 165px;
+    max-height: 215px;
+    border-bottom: 2px solid #262c3a;
+    order: 1;
+  }
+  #view-studio.dock-top #stage-wrapper {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    order: 2;
+  }
+
+  /* Right Sidebar Mode */
+  #view-studio.dock-right {
+    flex-direction: row;
+  }
+  #view-studio.dock-right #stage-wrapper {
+    flex: 1;
+    height: 100%;
+    min-width: 0;
+    order: 1;
+  }
+  #view-studio.dock-right #director-panel {
+    width: 390px;
+    min-width: 340px;
+    max-width: 420px;
+    height: 100%;
+    border-left: 2px solid #262c3a;
+    order: 2;
+  }
+
+  #stage-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #050608;
+    padding: 6px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* ==========================================================================
+     3A. #zoom-stage — AUTHENTIC DESKTOP ZOOM INTERFACE (16:9 RECORDED ZONE)
+     ========================================================================== */
+  #zoom-stage {
+    position: relative;
+    background: var(--zoom-bg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+    box-shadow: 0 0 0 1px #2a2a2a;
+    flex-shrink: 0;
+  }
+
+  /* Top Overlay Bar inside Zoom Stage */
+  .zoom-top-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 44px;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 25;
+    pointer-events: none;
+  }
+
+  .zoom-top-left, .zoom-top-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .zoom-pill-btn {
+    background: rgba(20, 20, 20, 0.78);
+    backdrop-filter: blur(6px);
+    color: #e5e5e5;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 7px;
+    height: 28px;
+    padding: 0 9px;
+    font-size: 12px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .zoom-pill-btn:hover {
+    background: rgba(45, 45, 45, 0.9);
+  }
+
+  .zoom-rec-pill {
+    background: rgba(20, 20, 20, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 7px;
+    height: 28px;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #fff;
+  }
+
+  .rec-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--zoom-red);
+    animation: recPulse 1.2s infinite ease-in-out;
+  }
+  .zoom-rec-pill.paused .rec-dot {
+    background: var(--zoom-amber);
+    animation: none;
+  }
+
+  @keyframes recPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.85); }
+  }
+
+  /* Meeting Info Popover */
+  .zoom-info-popover {
+    position: absolute;
+    top: 42px;
+    left: 12px;
+    width: 290px;
+    background: #232323;
+    border: 1px solid #3c3c3c;
+    border-radius: 10px;
+    padding: 14px;
+    z-index: 40;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    font-size: 12px;
+    color: #e5e5e5;
+  }
+  .zoom-info-popover h4 {
+    font-size: 13.5px;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: #fff;
+  }
+  .zoom-info-row {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .zoom-info-row span:first-child {
+    color: #9e9e9e;
+  }
+
+  /* Zoom Main Content Area */
+  .zoom-content-area {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    padding: 10px 12px 8px;
+    overflow: hidden;
+  }
+
+  /* Gallery & Speaker Grid */
+  .zoom-grid {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    align-content: center;
+    gap: 8px;
+    padding-top: 26px;
+  }
+
+  .zoom-grid.layout-2 .zoom-tile {
+    width: calc(50% - 6px);
+    height: auto;
+    max-height: 92%;
+    aspect-ratio: 16 / 9;
+  }
+
+  .zoom-grid.layout-3 .zoom-tile {
+    width: calc(48% - 6px);
+    height: calc(48% - 6px);
+  }
+
+  .zoom-grid.layout-4 .zoom-tile {
+    width: calc(49% - 6px);
+    height: calc(49% - 6px);
+  }
+
+  .zoom-grid.layout-6 .zoom-tile {
+    width: calc(32.8% - 6px);
+    height: calc(49% - 6px);
+  }
+
+  .zoom-grid.layout-1 .zoom-tile {
+    width: 92%;
+    height: 92%;
+  }
+
+  /* Speaker View */
+  .zoom-speaker-view {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 28px;
+  }
+
+  .zoom-speaker-strip {
+    height: 22%;
+    min-height: 82px;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .zoom-speaker-strip .zoom-tile {
+    height: 100%;
+    aspect-ratio: 16 / 9;
+    width: auto;
+  }
+
+  .zoom-speaker-main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .zoom-speaker-main .zoom-tile {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+  }
+
+  /* Participant Tile */
+  .zoom-tile {
+    position: relative;
+    background: var(--zoom-tile);
+    border-radius: 10px;
+    overflow: hidden;
+    border: 3px solid transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+  }
+
+  .zoom-tile.speaking {
+    border-color: var(--zoom-green);
+    box-shadow: 0 0 0 1px var(--zoom-green), inset 0 0 18px rgba(46, 204, 113, 0.12);
+  }
+
+  .zoom-tile video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .zoom-tile video.mirrored {
+    transform: scaleX(-1);
+  }
+
+  .zoom-avatar-wrap {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .zoom-avatar-circle {
+    width: clamp(54px, 11vh, 108px);
+    height: clamp(54px, 11vh, 108px);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(20px, 4vh, 38px);
+    font-weight: 600;
+    color: #fff;
+    position: relative;
+    z-index: 2;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  }
+
+  .zoom-tile.compact-tile .zoom-avatar-circle {
+    width: 44px;
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .zoom-soundwave-ring {
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    border: 2px solid var(--zoom-green);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .zoom-tile.speaking .zoom-soundwave-ring {
+    animation: voiceRing 1.3s infinite ease-out;
+  }
+
+  @keyframes voiceRing {
+    0% { transform: scale(0.95); opacity: 0.75; }
+    100% { transform: scale(1.32); opacity: 0; }
+  }
+
+  .zoom-name-pill {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    max-width: calc(100% - 16px);
+    background: rgba(0, 0, 0, 0.66);
+    color: #fff;
+    padding: 3px 8px 3px 6px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    z-index: 5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .zoom-name-sub {
+    color: #bdbdbd;
+    font-size: 11px;
+    font-weight: 400;
+  }
+
+  .zoom-reaction-float {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    font-size: 32px;
+    z-index: 15;
+    animation: reactionFloat 3s ease-out forwards;
+    pointer-events: none;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,0.45));
+  }
+
+  @keyframes reactionFloat {
+    0% { transform: scale(0.5) translateY(8px); opacity: 0; }
+    15% { transform: scale(1.15) translateY(0); opacity: 1; }
+    80% { transform: scale(1) translateY(-10px); opacity: 1; }
+    100% { transform: scale(0.95) translateY(-22px); opacity: 0; }
+  }
+
+  /* ==========================================================================
+     ZOOM SCREEN SHARE LAYOUT (PDF & DOCX)
+     ========================================================================== */
+  .zoom-share-layout {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    gap: 8px;
+    position: relative;
+  }
+
+  .zoom-share-banner {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    border-radius: 7px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .zoom-share-banner-green {
+    background: #1ea84c;
+    color: #fff;
+    padding: 5px 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .zoom-share-banner-stop {
+    background: var(--zoom-red);
+    color: #fff;
+    padding: 5px 12px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .zoom-share-banner-stop:hover {
+    background: var(--zoom-red-hover);
+  }
+
+  .zoom-share-main {
+    flex: 1;
+    min-width: 0;
+    background: #121212;
+    border-radius: 8px;
+    border: 2px solid #23d160;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .doc-viewport {
+    flex: 1;
+    overflow: auto;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 38px 16px 48px;
+    background: #2b2b2b;
+  }
+
+  #pdf-render-canvas {
+    background: #fff;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+    display: block;
+  }
+
+  .docx-paper {
+    background: #fff;
+    color: #1e293b;
+    width: 780px;
+    max-width: 100%;
+    min-height: 100%;
+    padding: 40px 48px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+    border-radius: 2px;
+    transform-origin: top center;
+    font-family: "Calibri", "Segoe UI", Arial, sans-serif;
+    line-height: 1.55;
+    font-size: 14px;
+  }
+  .docx-paper h1, .docx-paper h2, .docx-paper h3 {
+    color: #0f172a;
+    margin: 14px 0 8px;
+  }
+  .docx-paper p { margin-bottom: 10px; }
+  .docx-paper ul, .docx-paper ol { margin: 8px 0 12px 24px; }
+  .docx-paper table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+  }
+  .docx-paper td, .docx-paper th {
+    border: 1px solid #cbd5e1;
+    padding: 6px 8px;
+    text-align: left;
+  }
+  .docx-paper img { max-width: 100%; height: auto; }
+
+  .doc-hover-controls {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(20, 20, 20, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    padding: 4px 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    opacity: 0.25;
+    transition: opacity 0.2s ease;
+    z-index: 20;
+    color: #fff;
+    font-size: 12px;
+  }
+  .zoom-share-main:hover .doc-hover-controls {
+    opacity: 1;
+  }
+
+  .zoom-share-filmstrip {
+    width: 21%;
+    min-width: 155px;
+    max-width: 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    overflow-y: auto;
+    padding-top: 26px;
+  }
+
+  .zoom-share-filmstrip .zoom-tile {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    flex-shrink: 0;
+  }
+
+  /* Zoom Slide-Over Drawer (Chat / Participants) */
+  .zoom-side-drawer {
+    width: 265px;
+    background: #1f1f1f;
+    border-left: 1px solid #333;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    z-index: 20;
+  }
+  .zoom-drawer-header {
+    padding: 10px 12px;
+    border-bottom: 1px solid #333;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .zoom-drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .zoom-chat-msg {
+    background: #2a2a2a;
+    border-radius: 6px;
+    padding: 6px 8px;
+  }
+  .zoom-chat-msg strong {
+    color: #60a5fa;
+    font-size: 11px;
+    display: block;
+    margin-bottom: 2px;
+  }
+  .zoom-drawer-footer {
+    padding: 8px;
+    border-top: 1px solid #333;
+    display: flex;
+    gap: 6px;
+  }
+
+  /* In-Stage Share Picker Overlay */
+  .zoom-share-modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.76);
+    z-index: 45;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .zoom-share-dialog {
+    width: 500px;
+    max-width: 95%;
+    background: #232323;
+    border: 1px solid #3c3c3c;
+    border-radius: 12px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: var(--shadow-lg);
+  }
+  .zoom-share-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .zoom-share-item {
+    background: #1a1a1a;
+    border: 2px solid #333;
+    border-radius: 8px;
+    padding: 12px 10px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .zoom-share-item:hover {
+    border-color: var(--zoom-blue);
+    background: #252c38;
+  }
+
+  /* Authentic Zoom Bottom Toolbar */
+  .zoom-bottom-bar {
+    height: 58px;
+    flex-shrink: 0;
+    background: var(--zoom-toolbar);
+    border-top: 1px solid #2b2b2b;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 30;
+  }
+
+  .zoom-bar-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .zoom-tool-btn {
+    position: relative;
+    min-width: 62px;
+    height: 46px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: #d4d4d4;
+    font-size: 10.5px;
+    font-weight: 500;
+  }
+  .zoom-tool-btn:hover {
+    background: rgba(255, 255, 255, 0.09);
+    color: #fff;
+  }
+  .zoom-tool-btn.is-off {
+    color: #f87171;
+  }
+  .zoom-tool-btn.share-btn {
+    color: #2ecc71;
+  }
+  .zoom-tool-btn.share-btn.active {
+    background: rgba(46, 204, 113, 0.18);
+  }
+  .zoom-tool-btn.rec-active {
+    color: #f87171;
+  }
+
+  .zoom-badge-count {
+    position: absolute;
+    top: 3px;
+    right: 11px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #d4d4d4;
+  }
+
+  .zoom-end-btn {
+    background: var(--zoom-red);
+    color: #fff;
+    padding: 7px 16px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .zoom-end-btn:hover {
+    background: var(--zoom-red-hover);
+  }
+
+  /* Reactions Popover */
+  .zoom-reactions-popover {
+    position: absolute;
+    bottom: 62px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #262626;
+    border: 1px solid #3d3d3d;
+    border-radius: 10px;
+    padding: 6px 10px;
+    display: flex;
+    gap: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    z-index: 40;
+  }
+  .zoom-reactions-popover button {
+    font-size: 20px;
+    padding: 4px;
+    border-radius: 6px;
+  }
+  .zoom-reactions-popover button:hover {
+    background: rgba(255, 255, 255, 0.12);
+    transform: scale(1.18);
+  }
+
+  /* ==========================================================================
+     3B. #director-panel — PRIVATE TELEPROMPTER & DIRECTOR CONTROLS
+     ========================================================================== */
+  #director-panel {
+    background: #12151c;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    z-index: 50;
+  }
+
+  .dir-top-strip {
+    flex-shrink: 0;
+    background: #181c26;
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .dir-strip-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .dir-rec-stats {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    background: #101319;
+    border: 1px solid var(--border-subtle);
+    padding: 3px 8px;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dir-mixer-inline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #101319;
+    border: 1px solid var(--border-subtle);
+    padding: 3px 8px;
+    border-radius: 5px;
+  }
+
+  .mini-vu-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .mini-vu-bar {
+    width: 44px;
+    height: 7px;
+    background: #232836;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .mini-vu-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+    transition: width 0.05s linear;
+  }
+
+  .mini-slider {
+    width: 58px;
+    height: 12px;
+  }
+
+  /* Compliance Strip */
+  .compliance-strip {
+    flex-shrink: 0;
+    background: rgba(245, 158, 11, 0.12);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.3);
+    padding: 4px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 11.5px;
+    color: #fde68a;
+  }
+  .compliance-strip.spoken {
+    background: rgba(22, 163, 74, 0.12);
+    border-bottom-color: rgba(22, 163, 74, 0.3);
+    color: #bbf7d0;
+  }
+  .compliance-text {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #view-studio.dock-right .compliance-text {
+    white-space: normal;
+    font-size: 11px;
+  }
+
+  /* Director Main Area (Teleprompter + Backchannel) */
+  .dir-main-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+  }
+
+  #view-studio.dock-top .dir-main-body {
+    flex-direction: row;
+  }
+  #view-studio.dock-right .dir-main-body {
+    flex-direction: column;
+  }
+
+  .teleprompter-wrap {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .teleprompter-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    scroll-behavior: smooth;
+  }
+
+  .tp-turn {
+    padding: 7px 10px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid transparent;
+    border-left: 3px solid #334155;
+    transition: background 0.15s ease, border-color 0.15s ease;
+    line-height: 1.5;
+  }
+  .tp-turn.is-human {
+    border-left-color: #3b82f6;
+  }
+  .tp-turn.is-ai {
+    border-left-color: #22c55e;
+  }
+  .tp-turn.active {
+    background: rgba(14, 113, 235, 0.14);
+    border-color: rgba(14, 113, 235, 0.35);
+    border-left-width: 4px;
+  }
+  .tp-turn.is-ai.active {
+    background: rgba(34, 197, 94, 0.12);
+    border-color: rgba(34, 197, 94, 0.35);
+  }
+  .tp-turn.completed {
+    opacity: 0.58;
+  }
+
+  .tp-speaker-label {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-right: 7px;
+    vertical-align: middle;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  .tp-speaker-label.human {
+    background: #1d4ed8;
+    color: #fff;
+  }
+  .tp-speaker-label.ai {
+    background: #15803d;
+    color: #fff;
+  }
+
+  .word {
+    cursor: pointer;
+    border-radius: 3px;
+    padding: 0 1px;
+    transition: background 0.08s ease, color 0.08s ease;
+  }
+  .word:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .word.spoken {
+    color: #64748b;
+  }
+  .word.current-word {
+    background: #facc15;
+    color: #09090b;
+    font-weight: 700;
+    box-shadow: 0 0 8px rgba(250, 204, 21, 0.45);
+  }
+
+  /* Side/Bottom Controls inside Director Panel (Cue + Backchannel) */
+  .dir-side-controls {
+    flex-shrink: 0;
+    background: #151923;
+    border-left: 1px solid var(--border-subtle);
+    padding: 6px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+  }
+
+  #view-studio.dock-top .dir-side-controls {
+    width: 390px;
+  }
+
+  #view-studio.dock-right .dir-side-controls {
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid var(--border-subtle);
+    max-height: 230px;
+  }
+
+  .cue-bar {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .backchannel-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .bc-chip {
+    background: #1f2533;
+    border: 1px solid var(--border-subtle);
+    color: #cbd5e1;
+    border-radius: 5px;
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+  .bc-chip:hover {
+    background: #2b3347;
+    color: #fff;
+    border-color: var(--zoom-blue);
+  }
+
+  .adlib-row {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+  .adlib-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 8px;
+    font-size: 11.5px;
+  }
+
+  /* ==========================================================================
+     4. MODALS (PRE-CAPTURE, AUDIO WARNING, POST-RECORDING REVIEW)
+     ========================================================================== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 7, 11, 0.84);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    width: 100%;
+    max-width: 540px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .modal-card.modal-lg {
+    max-width: 880px;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .modal-title {
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .replay-video-wrap {
+    width: 100%;
+    background: #000;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    aspect-ratio: 16 / 9;
+  }
+  .replay-video-wrap video {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .meta-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .meta-chip {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .meta-chip strong {
+    color: var(--text-primary);
+    margin-left: 4px;
+  }
+
+  .step-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    font-size: 13px;
+  }
+  .step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .step-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--zoom-blue);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* Calibration Mini Bar */
+  .calib-popover {
+    position: absolute;
+    top: 40px;
+    right: 12px;
+    background: #1b202c;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    padding: 10px 12px;
+    z-index: 80;
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12px;
+    width: 230px;
+  }
+
+  /* Toast Container */
+  #toast-container {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    z-index: 500;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .toast {
+    background: #1e2433;
+    color: #f8fafc;
+    border: 1px solid var(--border-strong);
+    border-left: 4px solid var(--zoom-blue);
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    pointer-events: auto;
+    max-width: 340px;
+    animation: toastIn 0.2s ease;
+  }
+  .toast.success { border-left-color: var(--zoom-green); }
+  .toast.warn { border-left-color: var(--zoom-amber); }
+  .toast.error { border-left-color: var(--zoom-red); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ========================================================================
+     VIEW A: PRE-MEETING LOBBY / SETUP STUDIO
+     ======================================================================== -->
+<section id="view-lobby">
+  <header class="lobby-header">
+    <div class="brand-group">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="23 7 16 12 23 17 23 7"></polygon>
+          <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Zoom Roleplay Studio</div>
+        <div class="brand-sub">Simulated Desktop Zoom &amp; Private Teleprompter Recorder</div>
+      </div>
+    </div>
+
+    <div class="lobby-actions">
+      <span id="save-status" class="save-indicator">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        Saved locally
+      </span>
+      <button class="btn btn-secondary btn-sm" id="btn-load-sample">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+        Load Sample Roleplay
+      </button>
+      <button class="btn btn-secondary btn-sm" id="btn-import-json">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+        Import .json
+      </button>
+      <input type="file" id="input-import-json" accept=".json" class="hidden" />
+      <button class="btn btn-secondary btn-sm" id="btn-export-json">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        Export .json
+      </button>
+      <button class="btn btn-primary" id="btn-launch-studio">
+        Launch Meeting Studio
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="lobby-body">
+    <div class="lobby-grid">
+      <!-- LEFT COLUMN: Metadata, Transcript, Participants -->
+      <div class="lobby-col">
+        <!-- A. Project Metadata & Compliance -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              Project Metadata &amp; Compliance
+            </div>
+            <span class="panel-badge" id="filename-preview-badge">BSBCMM511_Project1_Negotiation_Meeting.mp4</span>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="meta-unit">Unit / Assessment Code</label>
+              <input type="text" id="meta-unit" placeholder="e.g. BSBCMM511" />
+            </div>
+            <div class="field">
+              <label for="meta-roleplay">Roleplay Title (File Naming)</label>
+              <input type="text" id="meta-roleplay" placeholder="e.g. Project1_Negotiation_Meeting" />
+            </div>
+            <div class="field">
+              <label for="meta-meeting">Meeting Title (Zoom Info)</label>
+              <input type="text" id="meta-meeting" placeholder="e.g. Q3 Operational Review" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="meta-disclosure">Mandatory AI Disclosure Script (Shown as reminder in private panel)</label>
+            <textarea id="meta-disclosure" rows="2"></textarea>
+          </div>
+        </div>
+
+        <!-- B. Transcript Editor & Auto-Parser -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              Transcript Editor &amp; Auto-Parser
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <label style="font-size:12px; color:var(--text-secondary);">Human Speaker:</label>
+              <select id="select-human-speaker" style="padding:4px 8px; font-size:12px;"></select>
+            </div>
+          </div>
+          <textarea id="transcript-input" class="transcript-textarea" placeholder="Paste script here in standard turn format:&#10;A: Thanks everyone for joining today's operational review.&#10;B: Happy to be here. I had a quick concern about the timeline for Friday.&#10;C: Agreed, our team is already stretched thin this week."></textarea>
+          <div class="transcript-toolbar">
+            <span id="transcript-stats">0 turns parsed • 0 participants detected</span>
+            <span class="field-hint">Format: <code>A: Dialogue...</code> (Multi-line turns supported automatically)</span>
+          </div>
+        </div>
+
+        <!-- C. Dynamic Participant Profile Cards -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              Participant Profiles &amp; AI Voices
+            </div>
+            <span class="field-hint" id="voice-count-hint">Loading voices...</span>
+          </div>
+          <div id="participants-container" class="participants-list"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: Hardware Setup & Presentation Files -->
+      <div class="lobby-col">
+        <!-- D. Hardware, Audio & Video Quality Setup -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+              Camera, Microphone &amp; Quality Setup
+            </div>
+            <button class="btn btn-secondary btn-xs" id="btn-refresh-devices">Refresh Devices</button>
+          </div>
+
+          <div class="webcam-preview-wrap">
+            <video id="lobby-webcam-video" autoplay muted playsinline></video>
+            <div class="webcam-overlay-status">
+              <span id="lobby-cam-status">Camera initializing...</span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="select-camera">
+                Camera (Video Input)
+                <label style="display:inline-flex; align-items:center; gap:5px; font-weight:500; cursor:pointer;">
+                  <input type="checkbox" id="chk-mirror-cam" checked /> Mirror
+                </label>
+              </label>
+              <select id="select-camera"></select>
+            </div>
+            <div class="field">
+              <label for="select-mic">Microphone (External / Phone / USB)</label>
+              <select id="select-mic"></select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Live Microphone Input Level <span id="lobby-mic-db" class="field-hint">Silent</span></label>
+            <div class="meter-track">
+              <div id="lobby-mic-meter" class="meter-fill"></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Recording Quality Preset</label>
+            <div class="quality-toggle">
+              <button type="button" class="quality-opt active" data-quality="720p" id="opt-720p">
+                <strong>720p Compact (Recommended)</strong>
+                <span>1280×720 • ~2.5 Mbps (Portal-friendly)</span>
+              </button>
+              <button type="button" class="quality-opt" data-quality="1080p" id="opt-1080p">
+                <strong>1080p Sharp</strong>
+                <span>1920×1080 • ~5.0 Mbps (Crisp slides)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="mic-check-box">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div>
+                <strong style="font-size:12.5px;">Quick 5-Second Mic &amp; Cam Check</strong>
+                <div class="field-hint">Verify your external/phone microphone clarity before starting</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="btn-mic-check">Record 5s Test</button>
+            </div>
+            <video id="mic-check-player" controls playsinline class="hidden"></video>
+          </div>
+        </div>
+
+        <!-- E. Pre-Load Presentation Files (PDF & DOCX) -->
+        <div class="panel-card">
+          <div class="panel-header">
+            <div class="panel-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+              Pre-Load Presentation Files (PDF &amp; Word .docx)
+            </div>
+            <span class="panel-badge" id="files-count-badge">0 files</span>
+          </div>
+
+          <div id="lobby-dropzone" class="dropzone">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8" style="margin-bottom:6px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            <div style="font-weight:600; font-size:13px;">Drop .pdf or .docx files here, or click to browse</div>
+            <div class="field-hint" style="margin-top:3px;">Available instantly inside Zoom "Share Screen" mode</div>
+            <input type="file" id="input-present-files" accept=".pdf,.docx" multiple class="hidden" />
+          </div>
+
+          <div id="lobby-file-list" class="file-list"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- ========================================================================
+     VIEW B: LIVE MEETING STUDIO (DUAL-ZONE)
+     ======================================================================== -->
+<section id="view-studio" class="dock-top hidden">
+
+  <!-- PRIVATE UNRECORDED ZONE: #director-panel -->
+  <aside id="director-panel" aria-label="Private Teleprompter and Director Controls">
+    <!-- Top Control Strip -->
+    <div class="dir-top-strip">
+      <div class="dir-strip-group">
+        <button class="btn btn-secondary btn-xs" id="btn-back-lobby" title="Return to Setup Lobby">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+          Lobby
+        </button>
+        <button class="btn btn-secondary btn-xs" id="btn-toggle-dock" title="Switch between Top Eye-Contact Dock and Right Sidebar">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line></svg>
+          <span id="dock-btn-label">Dock: Top</span>
+        </button>
+        <button class="btn btn-secondary btn-xs" id="btn-fullscreen" title="Toggle Fullscreen (Recommended for exact 16:9 crop)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+          Fullscreen
+        </button>
+        <button class="btn btn-secondary btn-xs" id="btn-font-dec" title="Decrease Teleprompter Font">A-</button>
+        <button class="btn btn-secondary btn-xs" id="btn-font-inc" title="Increase Teleprompter Font">A+</button>
+        <button class="btn btn-secondary btn-xs" id="btn-calib-toggle" title="Fine-tune crop offset if not using fullscreen">Crop</button>
+      </div>
+
+      <!-- Recording Controls -->
+      <div class="dir-strip-group">
+        <button class="btn btn-danger btn-xs" id="dir-btn-rec-start">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"></circle></svg>
+          Start Recording
+        </button>
+        <button class="btn btn-amber btn-xs hidden" id="dir-btn-rec-pause">Pause</button>
+        <button class="btn btn-secondary btn-xs hidden" id="dir-btn-rec-stop" style="border-color:#ef4444; color:#fca5a5;">Stop &amp; Review</button>
+        <div class="dir-rec-stats">
+          <span id="dir-rec-timer">00:00</span>
+          <span style="color:#475569;">|</span>
+          <span id="dir-rec-size">0.0 MB</span>
+        </div>
+      </div>
+
+      <!-- Dual Audio Mixer -->
+      <div class="dir-mixer-inline">
+        <div class="mini-vu-group" title="Microphone Gain & Live Level">
+          <span>Mic</span>
+          <div class="mini-vu-bar"><div id="dir-vu-mic" class="mini-vu-fill"></div></div>
+          <input type="range" id="slider-mic-gain" class="mini-slider" min="0" max="200" value="100" />
+          <span id="lbl-mic-gain" style="min-width:30px;">100%</span>
+        </div>
+        <div class="mini-vu-group" title="AI / System Audio Gain & Live Level">
+          <span>AI</span>
+          <div class="mini-vu-bar"><div id="dir-vu-sys" class="mini-vu-fill"></div></div>
+          <input type="range" id="slider-sys-gain" class="mini-slider" min="0" max="200" value="100" />
+          <span id="lbl-sys-gain" style="min-width:30px;">100%</span>
+        </div>
+      </div>
+
+      <!-- Presentation Quick Switcher -->
+      <div class="dir-strip-group">
+        <select id="dir-doc-switcher" style="padding:3px 6px; font-size:11.5px; max-width:155px;" title="Quick-switch shared document">
+          <option value="">No Doc Shared</option>
+        </select>
+        <button class="btn btn-secondary btn-xs" id="dir-pdf-prev" title="Previous PDF Page" disabled>◀ Slide</button>
+        <button class="btn btn-secondary btn-xs" id="dir-pdf-next" title="Next PDF Page" disabled>Slide ▶</button>
+      </div>
+    </div>
+
+    <!-- Crop Calibration Popover -->
+    <div id="calib-popover" class="calib-popover hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong>Crop Calibration (Non-Fullscreen)</strong>
+        <button id="btn-calib-close" style="color:#94a3b8;">✕</button>
+      </div>
+      <div class="field-hint">Only needed if recording outside Fullscreen (browser chrome offset).</div>
+      <label style="display:flex; justify-content:space-between; font-size:11px;">
+        Top Offset (px): <span id="calib-y-val">0</span>
+      </label>
+      <input type="range" id="calib-y" min="-150" max="200" value="0" />
+      <label style="display:flex; justify-content:space-between; font-size:11px;">
+        Left Offset (px): <span id="calib-x-val">0</span>
+      </label>
+      <input type="range" id="calib-x" min="-100" max="100" value="0" />
+      <button class="btn btn-secondary btn-xs" id="btn-calib-reset">Reset to 0</button>
+    </div>
+
+    <!-- Pinned Compliance Reminder Strip -->
+    <div id="compliance-strip" class="compliance-strip">
+      <div class="compliance-text" id="compliance-display-text"></div>
+      <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+        <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-weight:600;">
+          <input type="checkbox" id="chk-disclosure-spoken" /> ✓ Spoken
+        </label>
+        <button id="btn-hide-compliance" style="color:inherit; opacity:0.7; font-size:11px;" title="Collapse reminder">Hide</button>
+      </div>
+    </div>
+
+    <!-- Director Main Body: Teleprompter + Cue/Backchannel -->
+    <div class="dir-main-body">
+      <div class="teleprompter-wrap">
+        <div id="teleprompter-list" class="teleprompter-scroll"></div>
+      </div>
+
+      <div class="dir-side-controls">
+        <div class="cue-bar">
+          <button class="btn btn-secondary btn-xs" id="btn-cue-prev" title="Previous Turn (Left Arrow)">◀ Prev</button>
+          <button class="btn btn-primary btn-xs" id="btn-cue-next" title="Next Turn / Trigger AI (Space / Right Arrow)">Next / Speak ▶</button>
+          <button class="btn btn-danger btn-xs" id="btn-cue-stop" title="Silence AI Immediately (Esc)">Silence (Esc)</button>
+          <label style="display:inline-flex; align-items:center; gap:4px; font-size:11px; color:var(--text-secondary); margin-left:auto; cursor:pointer;">
+            <input type="checkbox" id="chk-autochain" checked /> Auto-Chain AI
+          </label>
+          <select id="select-chain-delay" style="padding:2px 4px; font-size:11px;" title="Pause between consecutive AI turns">
+            <option value="300">0.3s</option>
+            <option value="700" selected>0.7s</option>
+            <option value="1200">1.2s</option>
+            <option value="2000">2.0s</option>
+          </select>
+        </div>
+
+        <div class="backchannel-row" id="backchannel-pad">
+          <button class="bc-chip" data-text="Yeah, sounds good.">Yeah, sounds good.</button>
+          <button class="bc-chip" data-text="That makes sense.">That makes sense.</button>
+          <button class="bc-chip" data-text="Could you clarify that?">Could you clarify that?</button>
+          <button class="bc-chip" data-text="I agree with that approach.">I agree with that approach.</button>
+          <button class="bc-chip" data-text="Good point, let's note that down.">Good point, let's note that down.</button>
+        </div>
+
+        <div class="adlib-row">
+          <select id="select-adlib-speaker" style="padding:4px 6px; font-size:11px; max-width:110px;" title="AI Speaker for backchannel/ad-lib"></select>
+          <input type="text" id="input-adlib-text" placeholder="Type custom AI ad-lib line..." />
+          <button class="btn btn-success btn-xs" id="btn-say-adlib">Say Ad-Lib</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- RECORDED ZONE WRAPPER -->
+  <main id="stage-wrapper">
+    <!-- #zoom-stage: EXACT 16:9 RECORDED AREA -->
+    <div id="zoom-stage">
+      <!-- Top Overlay Bar -->
+      <div class="zoom-top-bar">
+        <div class="zoom-top-left">
+          <button class="zoom-pill-btn" id="zoom-btn-info" title="Meeting Information">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="#2ecc71"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z"/></svg>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+          </button>
+
+          <div id="zoom-rec-pill" class="zoom-rec-pill hidden">
+            <span class="rec-dot"></span>
+            <span id="zoom-rec-label">Recording...</span>
+            <span id="zoom-rec-timer" style="font-variant-numeric:tabular-nums; opacity:0.85;">00:00</span>
+          </div>
+        </div>
+
+        <div class="zoom-top-right">
+          <button class="zoom-pill-btn" id="zoom-btn-view">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+            <span id="zoom-view-label">View: Gallery</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Meeting Info Popover -->
+      <div id="zoom-info-popover" class="zoom-info-popover hidden">
+        <h4 id="info-meeting-title">Operational Review Meeting</h4>
+        <div class="zoom-info-row"><span>Meeting ID</span><span id="info-meeting-id">842 9104 3718</span></div>
+        <div class="zoom-info-row"><span>Host</span><span id="info-meeting-host">You</span></div>
+        <div class="zoom-info-row"><span>Passcode</span><span>492817</span></div>
+        <div class="zoom-info-row"><span>Encryption</span><span style="color:#4ade80;">Enabled</span></div>
+      </div>
+
+      <!-- Main Stage Content Area -->
+      <div class="zoom-content-area">
+        <!-- Gallery / Speaker Tiles Container -->
+        <div id="zoom-tiles-host" style="flex:1; min-width:0; height:100%; display:flex;"></div>
+
+        <!-- Screen Share Container -->
+        <div id="zoom-share-host" class="zoom-share-layout hidden">
+          <div class="zoom-share-banner">
+            <div class="zoom-share-banner-green">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              <span>You are screen sharing</span>
+              <span id="share-banner-filename" style="opacity:0.9; font-weight:500;"></span>
+            </div>
+            <button class="zoom-share-banner-stop" id="btn-stop-share">Stop Share</button>
+          </div>
+
+          <div class="zoom-share-main">
+            <div id="doc-viewport" class="doc-viewport">
+              <canvas id="pdf-render-canvas" class="hidden"></canvas>
+              <div id="docx-render-sheet" class="docx-paper hidden"></div>
+            </div>
+            <div class="doc-hover-controls" id="doc-hover-controls">
+              <button class="btn btn-secondary btn-xs" id="doc-prev-page">◀</button>
+              <span id="doc-page-indicator">Page 1 / 1</span>
+              <button class="btn btn-secondary btn-xs" id="doc-next-page">▶</button>
+              <span style="opacity:0.3;">|</span>
+              <button class="btn btn-secondary btn-xs" id="doc-fit-mode">Fit Width</button>
+              <button class="btn btn-secondary btn-xs" id="doc-zoom-out">−</button>
+              <span id="doc-zoom-pct">100%</span>
+              <button class="btn btn-secondary btn-xs" id="doc-zoom-in">+</button>
+            </div>
+          </div>
+
+          <div id="zoom-share-filmstrip" class="zoom-share-filmstrip"></div>
+        </div>
+
+        <!-- Optional Side Drawer (Chat / Participants) -->
+        <div id="zoom-side-drawer" class="zoom-side-drawer hidden">
+          <div class="zoom-drawer-header">
+            <span id="zoom-drawer-title">Meeting Chat</span>
+            <button id="zoom-drawer-close" style="color:#aaa;">✕</button>
+          </div>
+          <div id="zoom-drawer-body" class="zoom-drawer-body"></div>
+          <div id="zoom-drawer-footer" class="zoom-drawer-footer hidden">
+            <input type="text" id="zoom-chat-input" placeholder="Type message here..." style="flex:1; padding:5px 8px; font-size:12px;" />
+            <button class="btn btn-primary btn-xs" id="zoom-chat-send">Send</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- In-Stage Share Picker Overlay -->
+      <div id="zoom-share-modal" class="zoom-share-modal hidden">
+        <div class="zoom-share-dialog">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:14.5px;">Select a document to share</strong>
+            <button id="btn-close-share-modal" style="color:#aaa; font-size:16px;">✕</button>
+          </div>
+          <div id="zoom-share-file-grid" class="zoom-share-grid"></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding-top:8px; border-top:1px solid #333;">
+            <button class="btn btn-secondary btn-sm" id="btn-upload-in-stage">+ Upload PDF / DOCX</button>
+            <input type="file" id="input-stage-files" accept=".pdf,.docx" multiple class="hidden" />
+            <button class="btn btn-secondary btn-sm" id="btn-cancel-share-modal">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reactions Popover -->
+      <div id="zoom-reactions-popover" class="zoom-reactions-popover hidden">
+        <button data-emoji="👍">👍</button>
+        <button data-emoji="👏">👏</button>
+        <button data-emoji="❤️">❤️</button>
+        <button data-emoji="😂">😂</button>
+        <button data-emoji="😮">😮</button>
+        <button data-emoji="🎉">🎉</button>
+      </div>
+
+      <!-- Authentic Zoom Bottom Control Bar -->
+      <div class="zoom-bottom-bar">
+        <div class="zoom-bar-group">
+          <button class="zoom-tool-btn" id="zoom-btn-mute">
+            <span id="icon-zoom-mic"></span>
+            <span id="lbl-zoom-mic">Mute</span>
+          </button>
+          <button class="zoom-tool-btn" id="zoom-btn-video">
+            <span id="icon-zoom-cam"></span>
+            <span id="lbl-zoom-cam">Stop Video</span>
+          </button>
+        </div>
+
+        <div class="zoom-bar-group">
+          <button class="zoom-tool-btn" id="zoom-btn-security">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <span>Security</span>
+          </button>
+          <button class="zoom-tool-btn" id="zoom-btn-participants">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <span class="zoom-badge-count" id="zoom-participants-count">3</span>
+            <span>Participants</span>
+          </button>
+          <button class="zoom-tool-btn" id="zoom-btn-chat">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            <span>Chat</span>
+          </button>
+          <button class="zoom-tool-btn share-btn" id="zoom-btn-share">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"></rect><polyline points="9 10 12 7 15 10"></polyline><line x1="12" y1="7" x2="12" y2="14"></line></svg>
+            <span id="lbl-zoom-share">Share Screen</span>
+          </button>
+          <button class="zoom-tool-btn" id="zoom-btn-record">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4" fill="currentColor"></circle></svg>
+            <span id="lbl-zoom-rec">Record</span>
+          </button>
+          <button class="zoom-tool-btn" id="zoom-btn-reactions">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"></circle><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg>
+            <span>Reactions</span>
+          </button>
+        </div>
+
+        <div class="zoom-bar-group">
+          <button class="zoom-end-btn" id="zoom-btn-end">End</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- ========================================================================
+     PRE-CAPTURE CONFIRMATION MODAL
+     ======================================================================== -->
+<div id="modal-precapture" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">Start Stage-Only Recording</div>
+      <button id="btn-precapture-close" style="color:var(--text-secondary); font-size:18px;">✕</button>
+    </div>
+    <p style="font-size:13px; color:var(--text-secondary);">
+      The studio will enter fullscreen and crop ONLY the 16:9 Zoom stage into your video. Your teleprompter stays 100% hidden.
+    </p>
+    <div class="step-list">
+      <div class="step-item">
+        <span class="step-num">1</span>
+        <div><strong>Wear headphones</strong> so AI coworker voices don't echo back into your microphone.</div>
+      </div>
+      <div class="step-item">
+        <span class="step-num">2</span>
+        <div>In the browser picker, choose <strong>"Entire Screen"</strong> (or this window/tab) and <strong>tick "Share system audio"</strong> so AI voices are captured.</div>
+      </div>
+      <div class="step-item">
+        <span class="step-num">3</span>
+        <div>Remember to speak your <strong>AI Disclosure statement</strong> right after recording begins.</div>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <button class="btn btn-secondary" id="btn-precapture-cancel">Cancel</button>
+      <button class="btn btn-danger" id="btn-precapture-go">Enter Fullscreen &amp; Choose Screen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================
+     MISSING SYSTEM AUDIO WARNING MODAL
+     ======================================================================== -->
+<div id="modal-no-sysaudio" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title" style="color:#fbbf24;">System Audio Not Detected</div>
+    </div>
+    <p style="font-size:13px; color:var(--text-secondary);">
+      No system/tab audio track was shared in the screen picker. If you continue, <strong>your microphone will record, but AI coworker voices will be silent</strong> in the final video.
+    </p>
+    <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <button class="btn btn-secondary" id="btn-sysaudio-continue">Continue Anyway (Mic Only)</button>
+      <button class="btn btn-primary" id="btn-sysaudio-retry">Retry &amp; Tick "Share Audio"</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================
+     MODAL C: POST-RECORDING REPLAY MODAL
+     ======================================================================== -->
+<div id="modal-replay" class="modal-backdrop hidden">
+  <div class="modal-card modal-lg">
+    <div class="modal-header">
+      <div class="modal-title">Recording Review</div>
+      <span class="panel-badge" style="background:rgba(46,204,113,0.18); color:#4ade80;">Ready to Inspect</span>
+    </div>
+
+    <div class="replay-video-wrap">
+      <video id="replay-video" controls playsinline></video>
+    </div>
+
+    <div class="meta-chips">
+      <div class="meta-chip">Duration:<strong id="replay-meta-duration">00:00</strong></div>
+      <div class="meta-chip">File Size:<strong id="replay-meta-size">0.0 MB</strong></div>
+      <div class="meta-chip">Resolution:<strong id="replay-meta-res">1280×720</strong></div>
+      <div class="meta-chip">Format:<strong id="replay-meta-fmt">MP4</strong></div>
+    </div>
+
+    <div class="field">
+      <label for="replay-filename">Export Filename</label>
+      <input type="text" id="replay-filename" />
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+      <button class="btn btn-secondary" id="btn-replay-discard" style="border-color:rgba(239,68,68,0.45); color:#fca5a5;">
+        Discard &amp; Re-Record
+      </button>
+      <button class="btn btn-success" id="btn-replay-save">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        Save / Download Video
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==========================================================================
+     0. LIBRARY INIT & CONSTANTS
+     ========================================================================== */
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
+
+  const STORAGE_KEY = 'zoom_roleplay_studio_v1';
+  const AVATAR_SWATCHES = [
+    '#0e71eb', '#16a34a', '#9333ea', '#ea580c',
+    '#0891b2', '#db2777', '#ca8a04', '#4f46e5'
+  ];
+
+  const SAMPLE_SCRIPT = `A: Thanks everyone for joining today's operational review. Before we look at the Q3 numbers, I want to check in on how everyone is tracking with Friday's delivery milestone.
+B: Happy to be here. To be completely transparent, I had a quick concern about the timeline for Friday. Two of our senior onboarding specialists are out sick, and our ticket backlog jumped thirty percent since Monday.
+C: Agreed, our team is already stretched thin this week. If we push the new client migration live on Friday without a buffer, we risk missing our response-time SLA over the weekend.
+A: That's really helpful context, thank you both for flagging it early. If we shift the migration to Tuesday morning and reallocate two contractors to help clear the backlog tomorrow, would that give both teams enough breathing room?
+B: Moving it to Tuesday would make a massive difference. That gives us Friday to clear the queue and Monday to run a clean pre-flight check.
+C: Yes, I can support Tuesday morning as well. I'll send out the updated rollout schedule right after this meeting so the client stakeholders are aligned.
+A: Fantastic. Let's lock in Tuesday at nine a.m. and do a quick ten-minute stand-up on Monday afternoon to confirm readiness.`;
+
+  const DEFAULT_DISCLOSURE =
+    'Hi, I am [Your Name] completing [Unit Code]. As required by the assessment guidelines, I acknowledge that I am using AI text-to-speech software for the roleplay participant(s) in this recording.';
+
+  const SVG_ICONS = {
+    micOn: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>`,
+    micOff: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.9"><line x1="1" y1="1" x2="23" y2="23"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path><path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>`,
+    camOn: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>`,
+    camOff: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.9"><path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`,
+    tileMicSilent: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.3"><line x1="2" y1="2" x2="22" y2="22"></line><path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path><path d="M17 16.95A7 7 0 0 1 5 12v-2"></path></svg>`,
+    tileMicActive: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2ecc71" stroke-width="2.3"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path></svg>`
+  };
+
+  /* ==========================================================================
+     1. APPLICATION STATE & PERSISTENCE
+     ========================================================================== */
+  const state = {
+    meta: {
+      unitCode: 'BSBCMM511',
+      roleplayTitle: 'Project1_Negotiation_Meeting',
+      meetingTitle: 'Q3 Operational Review',
+      disclosure: DEFAULT_DISCLOSURE
+    },
+    transcriptText: '',
+    humanSpeakerId: 'A',
+    speakers: {}, // key -> { id, name, role, initials, initialsCustom, color, voiceURI, rate, pitch }
+    turns: [],    // [{ id, speakerId, text, words: [{ text, charOffset, length }] }]
+    hardware: {
+      cameraId: '',
+      micId: '',
+      mirrorCam: true,
+      quality: '720p'
+    },
+    studio: {
+      view: 'lobby', // 'lobby' | 'studio'
+      dockMode: 'top', // 'top' | 'right'
+      zoomView: 'gallery', // 'gallery' | 'speaker'
+      activeSpeakerId: null, // currently speaking AI or human
+      lastAiSpeakerId: null,
+      activeTurnIdx: -1,
+      teleprompterFontSize: 15,
+      autoChainAI: true,
+      autoChainDelay: 700,
+      micMuted: false,
+      camOff: false,
+      micGain: 100,
+      sysGain: 100,
+      calibX: 0,
+      calibY: 0,
+      drawerMode: null, // null | 'chat' | 'participants'
+      chatMessages: []
+    },
+    files: [], // [{ id, name, type: 'pdf'|'docx', arrayBuffer, pdfDoc, numPages, html }]
+    activeShareFileId: null,
+    docViewer: {
+      pdfPage: 1,
+      fitMode: 'width', // 'width' | 'page'
+      zoom: 1.0
+    }
+  };
+
+  let saveTimer = null;
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    const badge = document.getElementById('save-status');
+    if (badge) badge.textContent = 'Saving...';
+    saveTimer = setTimeout(() => {
+      try {
+        const payload = {
+          meta: state.meta,
+          transcriptText: state.transcriptText,
+          humanSpeakerId: state.humanSpeakerId,
+          speakers: state.speakers,
+          hardware: state.hardware,
+          studioPrefs: {
+            dockMode: state.studio.dockMode,
+            teleprompterFontSize: state.studio.teleprompterFontSize,
+            autoChainAI: state.studio.autoChainAI,
+            autoChainDelay: state.studio.autoChainDelay
+          }
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        if (badge) {
+          badge.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg> Saved locally`;
+        }
+      } catch (e) {
+        console.warn('localStorage save failed:', e);
+      }
+    }, 350);
+  }
+
+  function loadFromStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        loadSampleProject(false);
+        return;
+      }
+      const data = JSON.parse(raw);
+      if (data.meta) Object.assign(state.meta, data.meta);
+      if (typeof data.transcriptText === 'string') state.transcriptText = data.transcriptText;
+      if (data.humanSpeakerId) state.humanSpeakerId = data.humanSpeakerId;
+      if (data.speakers) state.speakers = data.speakers;
+      if (data.hardware) Object.assign(state.hardware, data.hardware);
+      if (data.studioPrefs) Object.assign(state.studio, data.studioPrefs);
+    } catch (e) {
+      console.warn('localStorage load failed:', e);
+      loadSampleProject(false);
+    }
+  }
+
+  function loadSampleProject(showFeedback = true) {
+    state.meta.unitCode = 'BSBCMM511';
+    state.meta.roleplayTitle = 'Project1_Negotiation_Meeting';
+    state.meta.meetingTitle = 'Q3 Operational Review';
+    state.meta.disclosure = DEFAULT_DISCLOSURE;
+    state.humanSpeakerId = 'A';
+    state.transcriptText = SAMPLE_SCRIPT;
+    state.speakers = {
+      A: {
+        id: 'A',
+        name: 'Alex Morgan',
+        role: 'Operations Manager',
+        initials: 'AM',
+        initialsCustom: false,
+        color: AVATAR_SWATCHES[0],
+        voiceURI: '',
+        rate: 1.0,
+        pitch: 1.0
+      },
+      B: {
+        id: 'B',
+        name: 'Sarah Jenkins',
+        role: 'Customer Service Lead (AI)',
+        initials: 'SJ',
+        initialsCustom: false,
+        color: AVATAR_SWATCHES[1],
+        voiceURI: '',
+        rate: 1.0,
+        pitch: 1.0
+      },
+      C: {
+        id: 'C',
+        name: 'Mark Patel',
+        role: 'Delivery Coordinator (AI)',
+        initials: 'MP',
+        initialsCustom: false,
+        color: AVATAR_SWATCHES[2],
+        voiceURI: '',
+        rate: 1.0,
+        pitch: 0.96
+      }
+    };
+    syncLobbyInputs();
+    parseTranscript();
+    autoAssignVoices();
+    renderParticipantCards();
+    scheduleSave();
+    if (showFeedback) showToast('Sample 3-person roleplay loaded.', 'success');
+  }
+
+  /* ==========================================================================
+     2. TOAST NOTIFICATIONS & UTILITIES
+     ========================================================================== */
+  function showToast(msg, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(6px)';
+      el.style.transition = 'opacity 0.25s, transform 0.25s';
+      setTimeout(() => el.remove(), 260);
+    }, 3600);
+  }
+
+  function deriveInitials(name, fallback) {
+    const parts = (name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return (fallback || '?').slice(0, 2).toUpperCase();
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function formatMMSS(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  function sanitizeFilenamePart(str) {
+    return (str || '').trim().replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
+  }
+
+  function buildExportFilename(ext = 'mp4') {
+    const unit = sanitizeFilenamePart(state.meta.unitCode) || 'UNIT';
+    const title = sanitizeFilenamePart(state.meta.roleplayTitle) || 'Roleplay';
+    const d = new Date();
+    const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return `${unit}_${title}_${dateStr}.${ext}`;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /* ==========================================================================
+     3. TRANSCRIPT PARSER & SPEAKER MANAGEMENT
+     ========================================================================== */
+  function tokenizeWords(text) {
+    const words = [];
+    const regex = /\S+/g;
+    let match;
+    while ((match = regex.exec(text)) !== null) {
+      words.push({
+        text: match[0],
+        charOffset: match.index,
+        length: match[0].length
+      });
+    }
+    return words;
+  }
+
+  function parseTranscript() {
+    const lines = (state.transcriptText || '').split(/\r?\n/);
+    const turns = [];
+    const detectedKeys = [];
+    const seenKeys = new Set();
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line) continue;
+
+      const prefixMatch = line.match(/^([A-Za-z0-9_-]{1,12})\s*:\s*(.*)$/);
+      if (prefixMatch) {
+        const speakerId = prefixMatch[1].toUpperCase();
+        const text = prefixMatch[2].trim();
+        if (!seenKeys.has(speakerId)) {
+          seenKeys.add(speakerId);
+          detectedKeys.push(speakerId);
+        }
+        turns.push({
+          id: turns.length,
+          speakerId,
+          text
+        });
+      } else if (turns.length > 0) {
+        turns[turns.length - 1].text += (turns[turns.length - 1].text ? ' ' : '') + line;
+      }
+    }
+
+    // Tokenize words for each turn
+    turns.forEach(t => {
+      t.words = tokenizeWords(t.text);
+    });
+
+    state.turns = turns;
+
+    // Ensure profile exists for every detected speaker without wiping existing edits
+    detectedKeys.forEach((key, idx) => {
+      if (!state.speakers[key]) {
+        const isHuman = key === state.humanSpeakerId;
+        const defaultName = isHuman ? 'You' : `Participant ${key}`;
+        state.speakers[key] = {
+          id: key,
+          name: defaultName,
+          role: isHuman ? 'Host' : 'AI Participant',
+          initials: deriveInitials(defaultName, key),
+          initialsCustom: false,
+          color: AVATAR_SWATCHES[idx % AVATAR_SWATCHES.length],
+          voiceURI: '',
+          rate: 1.0,
+          pitch: 1.0
+        };
+      }
+    });
+
+    // If current humanSpeakerId isn't in detectedKeys, default to first key (or A)
+    if (detectedKeys.length > 0 && !seenKeys.has(state.humanSpeakerId)) {
+      state.humanSpeakerId = detectedKeys.includes('A') ? 'A' : detectedKeys[0];
+    }
+
+    // Update Human Speaker dropdown
+    const humanSel = document.getElementById('select-human-speaker');
+    if (humanSel) {
+      humanSel.innerHTML = detectedKeys
+        .map(k => `<option value="${escapeHtml(k)}" ${k === state.humanSpeakerId ? 'selected' : ''}>${escapeHtml(k)} (${escapeHtml(state.speakers[k].name)})</option>`)
+        .join('');
+    }
+
+    const statsEl = document.getElementById('transcript-stats');
+    if (statsEl) {
+      statsEl.textContent = `${turns.length} turn${turns.length === 1 ? '' : 's'} parsed • ${detectedKeys.length} participant${detectedKeys.length === 1 ? '' : 's'} detected`;
+    }
+
+    return detectedKeys;
+  }
+
+  function getActiveSpeakerKeys() {
+    const keys = [];
+    const seen = new Set();
+    for (const t of state.turns) {
+      if (!seen.has(t.speakerId)) {
+        seen.add(t.speakerId);
+        keys.push(t.speakerId);
+      }
+    }
+    return keys;
+  }
+
+  /* ==========================================================================
+     4. SPEECH SYNTHESIS (VOICES, SORTING, CHUNKING & DUAL-ENGINE HIGHLIGHTING)
+     ========================================================================== */
+  let availableVoices = [];
+  let sortedVoiceGroups = { natural: [], english: [], other: [] };
+
+  function loadVoices() {
+    if (!('speechSynthesis' in window)) return;
+    availableVoices = window.speechSynthesis.getVoices() || [];
+
+    const natural = [];
+    const english = [];
+    const other = [];
+
+    for (const v of availableVoices) {
+      const nameLower = (v.name || '').toLowerCase();
+      const isNatural =
+        nameLower.includes('online (natural)') ||
+        nameLower.includes('natural') ||
+        nameLower.includes('neural');
+      const isEnglish = (v.lang || '').toLowerCase().startsWith('en');
+
+      if (isNatural && isEnglish) {
+        natural.push(v);
+      } else if (isNatural) {
+        natural.push(v);
+      } else if (isEnglish) {
+        english.push(v);
+      } else {
+        other.push(v);
+      }
+    }
+
+    natural.sort((a, b) => {
+      const aEn = (a.lang || '').toLowerCase().startsWith('en') ? 0 : 1;
+      const bEn = (b.lang || '').toLowerCase().startsWith('en') ? 0 : 1;
+      if (aEn !== bEn) return aEn - bEn;
+      return a.name.localeCompare(b.name);
+    });
+    english.sort((a, b) => a.name.localeCompare(b.name));
+    other.sort((a, b) => a.name.localeCompare(b.name));
+
+    sortedVoiceGroups = { natural, english, other };
+
+    const hint = document.getElementById('voice-count-hint');
+    if (hint) {
+      hint.textContent = `${availableVoices.length} voices (${natural.length} Natural/Neural)`;
+    }
+
+    autoAssignVoices();
+    renderParticipantCards();
+  }
+
+  function autoAssignVoices() {
+    const pool = [...sortedVoiceGroups.natural, ...sortedVoiceGroups.english, ...sortedVoiceGroups.other];
+    if (!pool.length) return;
+    const keys = getActiveSpeakerKeys().filter(k => k !== state.humanSpeakerId);
+    let idx = 0;
+    for (const k of keys) {
+      const sp = state.speakers[k];
+      if (!sp) continue;
+      const exists = sp.voiceURI && availableVoices.some(v => v.voiceURI === sp.voiceURI);
+      if (!exists) {
+        sp.voiceURI = pool[idx % pool.length].voiceURI;
+      }
+      idx++;
+    }
+  }
+
+  function buildVoiceOptionsHtml(selectedURI) {
+    const makeOpts = list =>
+      list
+        .map(v => `<option value="${escapeHtml(v.voiceURI)}" ${v.voiceURI === selectedURI ? 'selected' : ''}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`)
+        .join('');
+
+    let html = '';
+    if (sortedVoiceGroups.natural.length) {
+      html += `<optgroup label="Recommended Natural Voices">${makeOpts(sortedVoiceGroups.natural)}</optgroup>`;
+    }
+    if (sortedVoiceGroups.english.length) {
+      html += `<optgroup label="English Voices">${makeOpts(sortedVoiceGroups.english)}</optgroup>`;
+    }
+    if (sortedVoiceGroups.other.length) {
+      html += `<optgroup label="Other Voices">${makeOpts(sortedVoiceGroups.other)}</optgroup>`;
+    }
+    if (!html) {
+      html = `<option value="">Default System Voice</option>`;
+    }
+    return html;
+  }
+
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
+  // TTS Playback Engine State
+  const ttsEngine = {
+    isSpeaking: false,
+    currentSpeakerId: null,
+    currentTurnIdx: -1,
+    activeUtterances: [], // prevent GC
+    fallbackTimer: null,
+    boundaryCheckTimer: null,
+    boundaryReceived: false,
+    keepAliveTimer: null,
+    autoChainTimer: null,
+    sessionToken: 0
+  };
+
+  function stopAllTTS() {
+    ttsEngine.sessionToken++;
+    clearTimeout(ttsEngine.fallbackTimer);
+    clearTimeout(ttsEngine.boundaryCheckTimer);
+    clearInterval(ttsEngine.keepAliveTimer);
+    clearTimeout(ttsEngine.autoChainTimer);
+    ttsEngine.isSpeaking = false;
+    ttsEngine.currentSpeakerId = null;
+    ttsEngine.activeUtterances = [];
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setAiSpeakingVisual(null);
+  }
+
+  /**
+   * Splits text into sentence-sized chunks (~180 char soft limit) while preserving
+   * exact character offsets relative to the original turn string.
+   */
+  function splitIntoChunksWithOffsets(fullText, startOffset) {
+    const sliced = fullText.slice(startOffset);
+    if (!sliced.trim()) return [];
+    const chunks = [];
+    const regex = /[^.!?\n]+[.!?\n]*/g;
+    let match;
+    while ((match = regex.exec(sliced)) !== null) {
+      const raw = match[0];
+      const leadingWs = raw.length - raw.trimStart().length;
+      const trimmed = raw.trim();
+      if (!trimmed) continue;
+
+      const baseOffset = startOffset + match.index + leadingWs;
+      if (trimmed.length <= 210) {
+        chunks.push({ text: trimmed, globalOffset: baseOffset });
+      } else {
+        // Sub-split very long sentences at commas or spaces
+        let pos = 0;
+        while (pos < trimmed.length) {
+          let end = Math.min(pos + 185, trimmed.length);
+          if (end < trimmed.length) {
+            const lastComma = trimmed.lastIndexOf(',', end);
+            const lastSpace = trimmed.lastIndexOf(' ', end);
+            if (lastComma > pos + 80) end = lastComma + 1;
+            else if (lastSpace > pos + 80) end = lastSpace;
+          }
+          const part = trimmed.slice(pos, end);
+          const lead = part.length - part.trimStart().length;
+          if (part.trim()) {
+            chunks.push({ text: part.trim(), globalOffset: baseOffset + pos + lead });
+          }
+          pos = end;
+        }
+      }
+    }
+    return chunks;
+  }
+
+  function speakTextAsProfile(speakerId, text, options = {}) {
+    const { turnIdx = -1, startCharOffset = 0, onComplete = null } = options;
+    if (!('speechSynthesis' in window)) {
+      showToast('Speech Synthesis is not supported in this browser.', 'error');
+      return;
+    }
+
+    stopAllTTS();
+    const myToken = ttsEngine.sessionToken;
+    const profile = state.speakers[speakerId] || { rate: 1.0, pitch: 1.0, voiceURI: '' };
+    const voice = availableVoices.find(v => v.voiceURI === profile.voiceURI) || null;
+    const chunks = splitIntoChunksWithOffsets(text, startCharOffset);
+    if (!chunks.length) {
+      if (onComplete) onComplete();
+      return;
+    }
+
+    ttsEngine.isSpeaking = true;
+    ttsEngine.currentSpeakerId = speakerId;
+    ttsEngine.currentTurnIdx = turnIdx;
+    state.studio.lastAiSpeakerId = speakerId;
+    updateAdlibSpeakerDropdown();
+    setAiSpeakingVisual(speakerId);
+
+    // Subtle Chrome/Edge keep-alive ONLY for local engines that stall on >15s utterances
+    const isOnlineVoice = voice && /online|natural|neural/i.test(voice.name || '');
+    if (!isOnlineVoice) {
+      ttsEngine.keepAliveTimer = setInterval(() => {
+        if (ttsEngine.isSpeaking && window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+          window.speechSynthesis.pause();
+          window.speechSynthesis.resume();
+        }
+      }, 10000);
+    }
+
+    let chunkIndex = 0;
+
+    function speakNextChunk() {
+      if (myToken !== ttsEngine.sessionToken) return;
+      if (chunkIndex >= chunks.length) {
+        clearInterval(ttsEngine.keepAliveTimer);
+        clearTimeout(ttsEngine.fallbackTimer);
+        clearTimeout(ttsEngine.boundaryCheckTimer);
+        ttsEngine.isSpeaking = false;
+        ttsEngine.currentSpeakerId = null;
+        setAiSpeakingVisual(null);
+        if (turnIdx >= 0) markTurnWordsSpoken(turnIdx);
+        if (onComplete) onComplete();
+        return;
+      }
+
+      const chunk = chunks[chunkIndex];
+      const utt = new SpeechSynthesisUtterance(chunk.text);
+      if (voice) utt.voice = voice;
+      utt.rate = Number(profile.rate) || 1.0;
+      utt.pitch = Number(profile.pitch) || 1.0;
+      ttsEngine.activeUtterances.push(utt);
+
+      ttsEngine.boundaryReceived = false;
+      clearTimeout(ttsEngine.fallbackTimer);
+      clearTimeout(ttsEngine.boundaryCheckTimer);
+
+      const chunkWords = turnIdx >= 0 ? getWordsInRange(turnIdx, chunk.globalOffset, chunk.globalOffset + chunk.text.length) : [];
+
+      utt.onstart = () => {
+        if (myToken !== ttsEngine.sessionToken) return;
+        if (turnIdx >= 0 && chunkWords.length > 0) {
+          highlightWordByGlobalOffset(turnIdx, chunkWords[0].charOffset);
+          // Start 400ms check for onboundary support
+          ttsEngine.boundaryCheckTimer = setTimeout(() => {
+            if (myToken !== ttsEngine.sessionToken || ttsEngine.boundaryReceived) return;
+            startFallbackWordTicker(myToken, turnIdx, chunkWords, utt.rate);
+          }, 400);
+        }
+      };
+
+      utt.onboundary = event => {
+        if (myToken !== ttsEngine.sessionToken) return;
+        if (event.name === 'word' || typeof event.charIndex === 'number') {
+          ttsEngine.boundaryReceived = true;
+          clearTimeout(ttsEngine.fallbackTimer);
+          clearTimeout(ttsEngine.boundaryCheckTimer);
+          if (turnIdx >= 0) {
+            const globalChar = chunk.globalOffset + event.charIndex;
+            highlightWordByGlobalOffset(turnIdx, globalChar);
+          }
+        }
+      };
+
+      utt.onend = () => {
+        if (myToken !== ttsEngine.sessionToken) return;
+        clearTimeout(ttsEngine.fallbackTimer);
+        clearTimeout(ttsEngine.boundaryCheckTimer);
+        chunkIndex++;
+        speakNextChunk();
+      };
+
+      utt.onerror = e => {
+        if (myToken !== ttsEngine.sessionToken) return;
+        if (e.error !== 'interrupted' && e.error !== 'canceled') {
+          showToast(`Voice playback error (${e.error || 'unknown'}).`, 'warn');
+        }
+        stopAllTTS();
+      };
+
+      window.speechSynthesis.speak(utt);
+    }
+
+    speakNextChunk();
+  }
+
+  function getWordsInRange(turnIdx, startChar, endChar) {
+    const turn = state.turns[turnIdx];
+    if (!turn) return [];
+    return turn.words.filter(w => w.charOffset >= startChar - 1 && w.charOffset < endChar);
+  }
+
+  function startFallbackWordTicker(token, turnIdx, chunkWords, rate) {
+    if (!chunkWords.length) return;
+    let idx = 1; // word 0 was highlighted on start
+    const baseCharsPerSec = 14.8 * (rate || 1.0);
+
+    function step() {
+      if (token !== ttsEngine.sessionToken || ttsEngine.boundaryReceived) return;
+      if (idx >= chunkWords.length) return;
+      const w = chunkWords[idx];
+      highlightWordByGlobalOffset(turnIdx, w.charOffset);
+      const prev = chunkWords[idx];
+      const punctPause = /[,.!?;:]$/.test(prev.text) ? 140 : 0;
+      const ms = Math.max(130, ((prev.length + 2.2) / baseCharsPerSec) * 1000 + punctPause);
+      idx++;
+      ttsEngine.fallbackTimer = setTimeout(step, ms);
+    }
+
+    const firstMs = Math.max(110, ((chunkWords[0].length + 1.5) / baseCharsPerSec) * 1000 - 300);
+    ttsEngine.fallbackTimer = setTimeout(step, Math.max(60, firstMs));
+  }
+
+  function highlightWordByGlobalOffset(turnIdx, globalCharOffset) {
+    const turnEl = document.querySelector(`.tp-turn[data-turn="${turnIdx}"]`);
+    if (!turnEl) return;
+    const spans = turnEl.querySelectorAll('.word');
+    let matchedSpan = null;
+    for (const sp of spans) {
+      const off = Number(sp.dataset.charOffset);
+      const len = Number(sp.dataset.wordLen);
+      if (globalCharOffset >= off && globalCharOffset <= off + len + 1) {
+        matchedSpan = sp;
+        break;
+      }
+      if (off > globalCharOffset) {
+        matchedSpan = sp;
+        break;
+      }
+    }
+    if (!matchedSpan && spans.length) matchedSpan = spans[spans.length - 1];
+    if (!matchedSpan) return;
+
+    const targetIdx = Number(matchedSpan.dataset.wordIdx);
+    spans.forEach(sp => {
+      const i = Number(sp.dataset.wordIdx);
+      sp.classList.toggle('spoken', i < targetIdx);
+      sp.classList.toggle('current-word', i === targetIdx);
+    });
+
+    matchedSpan.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  function markTurnWordsSpoken(turnIdx) {
+    const turnEl = document.querySelector(`.tp-turn[data-turn="${turnIdx}"]`);
+    if (!turnEl) return;
+    turnEl.querySelectorAll('.word').forEach(sp => {
+      sp.classList.remove('current-word');
+      sp.classList.add('spoken');
+    });
+    turnEl.classList.add('completed');
+  }
+
+  /* ==========================================================================
+     5. TELEPROMPTER RENDERING & CUE CONTROLLER
+     ========================================================================== */
+  function renderTeleprompter() {
+    const container = document.getElementById('teleprompter-list');
+    container.innerHTML = '';
+    container.style.fontSize = `${state.studio.teleprompterFontSize}px`;
+
+    if (!state.turns.length) {
+      container.innerHTML = `<div style="color:var(--text-muted); padding:16px; text-align:center;">No script turns loaded. Return to Lobby to paste a transcript.</div>`;
+      return;
+    }
+
+    state.turns.forEach((turn, tIdx) => {
+      const isHuman = turn.speakerId === state.humanSpeakerId;
+      const sp = state.speakers[turn.speakerId] || { name: turn.speakerId };
+      const div = document.createElement('div');
+      div.className = `tp-turn ${isHuman ? 'is-human' : 'is-ai'}`;
+      div.dataset.turn = tIdx;
+
+      const label = document.createElement('span');
+      label.className = `tp-speaker-label ${isHuman ? 'human' : 'ai'}`;
+      label.textContent = isHuman ? `YOU (${turn.speakerId})` : `${turn.speakerId} - ${sp.name}`;
+      div.appendChild(label);
+
+      turn.words.forEach((w, wIdx) => {
+        const span = document.createElement('span');
+        span.className = 'word';
+        span.dataset.turn = tIdx;
+        span.dataset.wordIdx = wIdx;
+        span.dataset.charOffset = w.charOffset;
+        span.dataset.wordLen = w.length;
+        span.textContent = w.text;
+        span.addEventListener('click', () => handleWordClick(tIdx, wIdx, w.charOffset));
+        div.appendChild(span);
+        div.appendChild(document.createTextNode(' '));
+      });
+
+      container.appendChild(div);
+    });
+  }
+
+  function setActiveTurn(turnIdx, autoSpeakAi = true, startCharOffset = 0) {
+    if (turnIdx < 0 || turnIdx >= state.turns.length) return;
+    stopAllTTS();
+    state.studio.activeTurnIdx = turnIdx;
+
+    const allTurns = document.querySelectorAll('.tp-turn');
+    allTurns.forEach((el, idx) => {
+      el.classList.toggle('active', idx === turnIdx);
+      if (idx < turnIdx) {
+        el.classList.add('completed');
+      } else if (idx > turnIdx) {
+        el.classList.remove('completed');
+        el.querySelectorAll('.word').forEach(w => {
+          w.classList.remove('spoken', 'current-word');
+        });
+      }
+    });
+
+    const activeEl = document.querySelector(`.tp-turn[data-turn="${turnIdx}"]`);
+    if (activeEl) {
+      activeEl.classList.remove('completed');
+      activeEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+
+    const turn = state.turns[turnIdx];
+    const isHuman = turn.speakerId === state.humanSpeakerId;
+
+    if (!isHuman && autoSpeakAi) {
+      // Mark words before startCharOffset as spoken
+      if (activeEl) {
+        activeEl.querySelectorAll('.word').forEach(sp => {
+          const off = Number(sp.dataset.charOffset);
+          sp.classList.toggle('spoken', off < startCharOffset);
+          sp.classList.remove('current-word');
+        });
+      }
+      speakTextAsProfile(turn.speakerId, turn.text, {
+        turnIdx,
+        startCharOffset,
+        onComplete: () => {
+          // Auto-chain consecutive AI turns if enabled
+          if (state.studio.autoChainAI) {
+            const nextIdx = turnIdx + 1;
+            if (nextIdx < state.turns.length && state.turns[nextIdx].speakerId !== state.humanSpeakerId) {
+              ttsEngine.autoChainTimer = setTimeout(() => {
+                setActiveTurn(nextIdx, true, 0);
+              }, state.studio.autoChainDelay);
+            }
+          }
+        }
+      });
+    } else if (isHuman) {
+      // Highlight clicked word or reset human turn highlights
+      if (activeEl) {
+        activeEl.querySelectorAll('.word').forEach(sp => {
+          const off = Number(sp.dataset.charOffset);
+          sp.classList.toggle('spoken', off < startCharOffset);
+          sp.classList.toggle('current-word', startCharOffset > 0 && off === startCharOffset);
+        });
+      }
+    }
+  }
+
+  function handleWordClick(turnIdx, wordIdx, charOffset) {
+    setActiveTurn(turnIdx, true, charOffset);
+  }
+
+  function triggerNextTurn() {
+    if (!state.turns.length) return;
+    const nextIdx = Math.min(state.turns.length - 1, state.studio.activeTurnIdx + 1);
+    if (state.studio.activeTurnIdx === state.turns.length - 1 && !ttsEngine.isSpeaking) {
+      showToast('End of script reached.', 'info');
+      return;
+    }
+    setActiveTurn(nextIdx, true, 0);
+  }
+
+  function triggerPrevTurn() {
+    if (!state.turns.length) return;
+    const prevIdx = Math.max(0, state.studio.activeTurnIdx - 1);
+    setActiveTurn(prevIdx, true, 0);
+  }
+
+  /* ==========================================================================
+     6. HARDWARE, WEBCAM, MIC LEVEL & 5-SECOND MIC CHECK
+     ========================================================================== */
+  let localCamStream = null;
+  let localMicStream = null;
+  let lobbyAudioCtx = null;
+  let lobbyMicAnalyser = null;
+  let lobbyMeterRaf = null;
+  let humanSpeakingState = false;
+  let humanSilentFrames = 0;
+
+  async function initDevicesAndStreams() {
+    try {
+      // Request permissions first so device labels populate
+      const tempStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      tempStream.getTracks().forEach(t => t.stop());
+    } catch (err) {
+      showToast('Camera/Mic permission required for live webcam & audio.', 'warn');
+    }
+    await populateDeviceDropdowns();
+    await startLocalMedia();
+  }
+
+  async function populateDeviceDropdowns() {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cams = devices.filter(d => d.kind === 'videoinput');
+      const mics = devices.filter(d => d.kind === 'audioinput');
+
+      const camSel = document.getElementById('select-camera');
+      const micSel = document.getElementById('select-mic');
+
+      camSel.innerHTML = cams.length
+        ? cams.map((c, i) => `<option value="${escapeHtml(c.deviceId)}">${escapeHtml(c.label || `Camera ${i + 1}`)}</option>`).join('')
+        : `<option value="">No camera detected</option>`;
+
+      micSel.innerHTML = mics.length
+        ? mics.map((m, i) => `<option value="${escapeHtml(m.deviceId)}">${escapeHtml(m.label || `Microphone ${i + 1}`)}</option>`).join('')
+        : `<option value="">No microphone detected</option>`;
+
+      if (state.hardware.cameraId && cams.some(c => c.deviceId === state.hardware.cameraId)) {
+        camSel.value = state.hardware.cameraId;
+      } else if (cams.length) {
+        state.hardware.cameraId = cams[0].deviceId;
+      }
+
+      if (state.hardware.micId && mics.some(m => m.deviceId === state.hardware.micId)) {
+        micSel.value = state.hardware.micId;
+      } else if (mics.length) {
+        state.hardware.micId = mics[0].deviceId;
+      }
+    } catch (e) {
+      console.warn('enumerateDevices error:', e);
+    }
+  }
+
+  async function startLocalMedia() {
+    // Stop previous tracks
+    if (localCamStream) localCamStream.getTracks().forEach(t => t.stop());
+    if (localMicStream) localMicStream.getTracks().forEach(t => t.stop());
+
+    // Start Camera
+    try {
+      const videoConstraints = state.hardware.cameraId
+        ? { deviceId: { exact: state.hardware.cameraId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        : { width: { ideal: 1280 }, height: { ideal: 720 } };
+      localCamStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints });
+      const lobbyVid = document.getElementById('lobby-webcam-video');
+      lobbyVid.srcObject = localCamStream;
+      lobbyVid.classList.toggle('mirrored', state.hardware.mirrorCam);
+      document.getElementById('lobby-cam-status').textContent = 'Camera Active';
+      attachHumanVideoToStage();
+    } catch (err) {
+      document.getElementById('lobby-cam-status').textContent = 'Camera unavailable';
+      console.warn('Camera start error:', err);
+    }
+
+    // Start Microphone
+    try {
+      const audioConstraints = state.hardware.micId
+        ? {
+            deviceId: { exact: state.hardware.micId },
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        : { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+      localMicStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+      setupLobbyMicAnalyser(localMicStream);
+    } catch (err) {
+      document.getElementById('lobby-mic-db').textContent = 'Mic unavailable';
+      console.warn('Mic start error:', err);
+    }
+  }
+
+  function setupLobbyMicAnalyser(stream) {
+    if (lobbyMeterRaf) cancelAnimationFrame(lobbyMeterRaf);
+    if (lobbyAudioCtx) {
+      try { lobbyAudioCtx.close(); } catch (_) {}
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    lobbyAudioCtx = new AC();
+    const src = lobbyAudioCtx.createMediaStreamSource(stream);
+    lobbyMicAnalyser = lobbyAudioCtx.createAnalyser();
+    lobbyMicAnalyser.fftSize = 256;
+    src.connect(lobbyMicAnalyser);
+
+    const data = new Uint8Array(lobbyMicAnalyser.frequencyBinCount);
+    const lobbyFill = document.getElementById('lobby-mic-meter');
+    const lobbyDb = document.getElementById('lobby-mic-db');
+    const dirMicFill = document.getElementById('dir-vu-mic');
+
+    function tick() {
+      lobbyMicAnalyser.getByteTimeDomainData(data);
+      let sumSq = 0;
+      for (let i = 0; i < data.length; i++) {
+        const v = (data[i] - 128) / 128;
+        sumSq += v * v;
+      }
+      const rms = Math.sqrt(sumSq / data.length);
+      const pct = state.studio.micMuted ? 0 : Math.min(100, Math.round(rms * 340));
+
+      if (lobbyFill) lobbyFill.style.width = `${pct}%`;
+      if (lobbyDb) lobbyDb.textContent = pct > 5 ? `Active (${pct}%)` : 'Quiet';
+      if (dirMicFill && !recEngine.isRecording) dirMicFill.style.width = `${pct}%`;
+
+      // Dynamic human active speaker detection on Zoom tile
+      if (state.studio.view === 'studio') {
+        const isTalking = !state.studio.micMuted && pct > 12;
+        if (isTalking) {
+          humanSilentFrames = 0;
+          if (!humanSpeakingState) {
+            humanSpeakingState = true;
+            updateHumanTileSpeaking(true);
+          }
+        } else {
+          humanSilentFrames++;
+          if (humanSpeakingState && humanSilentFrames > 18) {
+            humanSpeakingState = false;
+            updateHumanTileSpeaking(false);
+          }
+        }
+      }
+
+      lobbyMeterRaf = requestAnimationFrame(tick);
+    }
+    tick();
+  }
+
+  // Quick 5-Second Mic Check
+  let micCheckRecorder = null;
+  let micCheckUrl = null;
+  async function runFiveSecondMicCheck() {
+    const btn = document.getElementById('btn-mic-check');
+    const player = document.getElementById('mic-check-player');
+    if (!localMicStream) {
+      showToast('No active microphone stream found.', 'error');
+      return;
+    }
+    if (micCheckRecorder && micCheckRecorder.state === 'recording') return;
+
+    const tracks = [...localMicStream.getAudioTracks()];
+    if (localCamStream) tracks.push(...localCamStream.getVideoTracks());
+    const combined = new MediaStream(tracks);
+
+    const chunks = [];
+    try {
+      micCheckRecorder = new MediaRecorder(combined);
+    } catch (e) {
+      showToast('Unable to start 5s mic check.', 'error');
+      return;
+    }
+
+    micCheckRecorder.ondataavailable = e => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
+    micCheckRecorder.onstop = () => {
+      if (micCheckUrl) URL.revokeObjectURL(micCheckUrl);
+      const blob = new Blob(chunks, { type: micCheckRecorder.mimeType || 'video/webm' });
+      micCheckUrl = URL.createObjectURL(blob);
+      player.src = micCheckUrl;
+      player.classList.remove('hidden');
+      player.play().catch(() => {});
+      btn.disabled = false;
+      btn.textContent = 'Record 5s Test';
+      showToast('5-second check ready — playing back now.', 'success');
+    };
+
+    btn.disabled = true;
+    let remaining = 5;
+    btn.textContent = `Recording (${remaining}s)...`;
+    micCheckRecorder.start();
+
+    const interval = setInterval(() => {
+      remaining--;
+      if (remaining > 0) {
+        btn.textContent = `Recording (${remaining}s)...`;
+      } else {
+        clearInterval(interval);
+        if (micCheckRecorder.state === 'recording') micCheckRecorder.stop();
+      }
+    }, 1000);
+  }
+
+  /* ==========================================================================
+     7. PDF & DOCX PRESENTER (PDF.JS + MAMMOTH.JS)
+     ========================================================================== */
+  async function handleUploadedFiles(fileList) {
+    if (!fileList || !fileList.length) return;
+    for (const file of Array.from(fileList)) {
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (ext !== 'pdf' && ext !== 'docx') {
+        showToast(`Skipped "${file.name}" — only .pdf and .docx are supported.`, 'warn');
+        continue;
+      }
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const entry = {
+          id: 'file_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          name: file.name,
+          type: ext,
+          arrayBuffer: buffer,
+          pdfDoc: null,
+          numPages: 1,
+          html: ''
+        };
+
+        if (ext === 'pdf') {
+          if (!window.pdfjsLib) throw new Error('PDF.js library failed to load.');
+          const loadingTask = pdfjsLib.getDocument({ data: buffer.slice(0) });
+          entry.pdfDoc = await loadingTask.promise;
+          entry.numPages = entry.pdfDoc.numPages;
+        } else if (ext === 'docx') {
+          if (!window.mammoth) throw new Error('Mammoth.js library failed to load.');
+          const result = await mammoth.convertToHtml({ arrayBuffer: buffer.slice(0) });
+          entry.html = result.value || '<p>(Empty document)</p>';
+        }
+
+        state.files.push(entry);
+        showToast(`Loaded ${file.name}`, 'success');
+      } catch (err) {
+        console.error('File parse error:', err);
+        showToast(`Failed to load ${file.name}: ${err.message}`, 'error');
+      }
+    }
+
+    renderLobbyFileList();
+    renderDirectorDocSwitcher();
+    renderSharePickerGrid();
+  }
+
+  function renderLobbyFileList() {
+    const list = document.getElementById('lobby-file-list');
+    const badge = document.getElementById('files-count-badge');
+    badge.textContent = `${state.files.length} file${state.files.length === 1 ? '' : 's'}`;
+    if (!state.files.length) {
+      list.innerHTML = `<div class="field-hint" style="text-align:center; padding:6px;">No presentation files loaded yet.</div>`;
+      return;
+    }
+
+    list.innerHTML = state.files
+      .map(
+        f => `
+      <div class="file-item">
+        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+          <span class="file-badge ${f.type}">${f.type}</span>
+          <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(f.name)}</span>
+          ${f.type === 'pdf' ? `<span class="field-hint">(${f.numPages}p)</span>` : ''}
+        </div>
+        <button class="btn btn-secondary btn-xs" data-remove-file="${f.id}">Remove</button>
+      </div>`
+      )
+      .join('');
+
+    list.querySelectorAll('[data-remove-file]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.removeFile;
+        state.files = state.files.filter(f => f.id !== id);
+        if (state.activeShareFileId === id) stopScreenShare();
+        renderLobbyFileList();
+        renderDirectorDocSwitcher();
+        renderSharePickerGrid();
+      });
+    });
+  }
+
+  function renderDirectorDocSwitcher() {
+    const sel = document.getElementById('dir-doc-switcher');
+    sel.innerHTML =
+      `<option value="">No Doc Shared</option>` +
+      state.files
+        .map(f => `<option value="${f.id}" ${f.id === state.activeShareFileId ? 'selected' : ''}>[${f.type.toUpperCase()}] ${escapeHtml(f.name)}</option>`)
+        .join('');
+    updateDirectorPdfButtons();
+  }
+
+  function updateDirectorPdfButtons() {
+    const f = state.files.find(x => x.id === state.activeShareFileId);
+    const prevBtn = document.getElementById('dir-pdf-prev');
+    const nextBtn = document.getElementById('dir-pdf-next');
+    if (f && f.type === 'pdf') {
+      prevBtn.disabled = state.docViewer.pdfPage <= 1;
+      nextBtn.disabled = state.docViewer.pdfPage >= f.numPages;
+    } else {
+      prevBtn.disabled = true;
+      nextBtn.disabled = true;
+    }
+  }
+
+  function renderSharePickerGrid() {
+    const grid = document.getElementById('zoom-share-file-grid');
+    if (!state.files.length) {
+      grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; color:#94a3b8; padding:24px 10px;">No PDF or DOCX files loaded yet.<br/>Click "+ Upload PDF / DOCX" below to add one.</div>`;
+      return;
+    }
+    grid.innerHTML = state.files
+      .map(
+        f => `
+      <button class="zoom-share-item" data-share-file="${f.id}">
+        <span class="file-badge ${f.type}" style="font-size:11px; padding:3px 8px;">${f.type.toUpperCase()}</span>
+        <div style="word-break:break-word; color:#f1f5f9;">${escapeHtml(f.name)}</div>
+        ${f.type === 'pdf' ? `<span style="font-size:11px; color:#94a3b8;">${f.numPages} pages</span>` : `<span style="font-size:11px; color:#94a3b8;">Word Document</span>`}
+      </button>`
+      )
+      .join('');
+
+    grid.querySelectorAll('[data-share-file]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        startSharingFile(btn.dataset.shareFile);
+        document.getElementById('zoom-share-modal').classList.add('hidden');
+      });
+    });
+  }
+
+  async function startSharingFile(fileId) {
+    const file = state.files.find(f => f.id === fileId);
+    if (!file) {
+      stopScreenShare();
+      return;
+    }
+    state.activeShareFileId = fileId;
+    state.docViewer.pdfPage = 1;
+    state.docViewer.zoom = 1.0;
+
+    document.getElementById('zoom-tiles-host').classList.add('hidden');
+    document.getElementById('zoom-share-host').classList.remove('hidden');
+    document.getElementById('zoom-btn-share').classList.add('active');
+    document.getElementById('lbl-zoom-share').textContent = 'Stop Share';
+    document.getElementById('share-banner-filename').textContent = `— ${file.name}`;
+
+    renderZoomStageTiles();
+    renderDirectorDocSwitcher();
+    await renderActiveDocument();
+  }
+
+  function stopScreenShare() {
+    state.activeShareFileId = null;
+    document.getElementById('zoom-share-host').classList.add('hidden');
+    document.getElementById('zoom-tiles-host').classList.remove('hidden');
+    document.getElementById('zoom-btn-share').classList.remove('active');
+    document.getElementById('lbl-zoom-share').textContent = 'Share Screen';
+    renderZoomStageTiles();
+    renderDirectorDocSwitcher();
+  }
+
+  async function renderActiveDocument() {
+    const file = state.files.find(f => f.id === state.activeShareFileId);
+    if (!file) return;
+
+    const canvas = document.getElementById('pdf-render-canvas');
+    const docxSheet = document.getElementById('docx-render-sheet');
+    const pageIndicator = document.getElementById('doc-page-indicator');
+    const prevBtn = document.getElementById('doc-prev-page');
+    const nextBtn = document.getElementById('doc-next-page');
+    const fitBtn = document.getElementById('doc-fit-mode');
+    const zoomPct = document.getElementById('doc-zoom-pct');
+
+    zoomPct.textContent = `${Math.round(state.docViewer.zoom * 100)}%`;
+
+    if (file.type === 'pdf') {
+      docxSheet.classList.add('hidden');
+      canvas.classList.remove('hidden');
+      prevBtn.classList.remove('hidden');
+      nextBtn.classList.remove('hidden');
+      fitBtn.classList.remove('hidden');
+      pageIndicator.textContent = `Page ${state.docViewer.pdfPage} / ${file.numPages}`;
+      fitBtn.textContent = state.docViewer.fitMode === 'width' ? 'Fit Width' : 'Fit Page';
+
+      try {
+        const page = await file.pdfDoc.getPage(state.docViewer.pdfPage);
+        const viewportEl = document.getElementById('doc-viewport');
+        const availW = Math.max(300, viewportEl.clientWidth - 40);
+        const availH = Math.max(200, viewportEl.clientHeight - 86);
+        const baseVp = page.getViewport({ scale: 1 });
+
+        let fitScale =
+          state.docViewer.fitMode === 'width'
+            ? availW / baseVp.width
+            : Math.min(availW / baseVp.width, availH / baseVp.height);
+
+        const finalScale = Math.max(0.4, fitScale * state.docViewer.zoom);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const renderVp = page.getViewport({ scale: finalScale * dpr });
+
+        canvas.width = Math.floor(renderVp.width);
+        canvas.height = Math.floor(renderVp.height);
+        canvas.style.width = `${Math.floor(renderVp.width / dpr)}px`;
+        canvas.style.height = `${Math.floor(renderVp.height / dpr)}px`;
+
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport: renderVp }).promise;
+      } catch (e) {
+        console.error('PDF render error:', e);
+      }
+    } else if (file.type === 'docx') {
+      canvas.classList.add('hidden');
+      docxSheet.classList.remove('hidden');
+      prevBtn.classList.add('hidden');
+      nextBtn.classList.add('hidden');
+      fitBtn.classList.add('hidden');
+      pageIndicator.textContent = 'Word Document';
+      docxSheet.innerHTML = file.html;
+      docxSheet.style.transform = `scale(${state.docViewer.zoom})`;
+    }
+
+    updateDirectorPdfButtons();
+  }
+
+  /* ==========================================================================
+     8. ZOOM STAGE RENDERER & 16:9 PRECISION RESIZER
+     ========================================================================== */
+  function resizeZoomStageTo16x9() {
+    const wrapper = document.getElementById('stage-wrapper');
+    const stage = document.getElementById('zoom-stage');
+    if (!wrapper || !stage) return;
+    const pad = 12;
+    const availW = Math.max(320, wrapper.clientWidth - pad);
+    const availH = Math.max(180, wrapper.clientHeight - pad);
+
+    let w = availW;
+    let h = w * (9 / 16);
+    if (h > availH) {
+      h = availH;
+      w = h * (16 / 9);
+    }
+
+    stage.style.width = `${Math.floor(w)}px`;
+    stage.style.height = `${Math.floor(h)}px`;
+
+    if (state.activeShareFileId) {
+      renderActiveDocument();
+    }
+  }
+
+  const stageResizeObserver = new ResizeObserver(() => {
+    if (state.studio.view === 'studio') resizeZoomStageTo16x9();
+  });
+
+  function createParticipantTileEl(speakerId, compact = false) {
+    const sp = state.speakers[speakerId] || {
+      id: speakerId,
+      name: speakerId,
+      role: '',
+      initials: speakerId.slice(0, 2),
+      color: '#0e71eb'
+    };
+    const isHuman = speakerId === state.humanSpeakerId;
+    const isSpeaking = isHuman
+      ? humanSpeakingState
+      : ttsEngine.isSpeaking && ttsEngine.currentSpeakerId === speakerId;
+
+    const tile = document.createElement('div');
+    tile.className = `zoom-tile ${compact ? 'compact-tile' : ''} ${isSpeaking ? 'speaking' : ''}`;
+    tile.dataset.speakerTile = speakerId;
+
+    if (isHuman && !state.studio.camOff) {
+      const vid = document.createElement('video');
+      vid.autoplay = true;
+      vid.muted = true;
+      vid.playsInline = true;
+      vid.className = state.hardware.mirrorCam ? 'mirrored' : '';
+      vid.dataset.humanVideo = 'true';
+      if (localCamStream) vid.srcObject = localCamStream;
+      tile.appendChild(vid);
+    } else {
+      const avWrap = document.createElement('div');
+      avWrap.className = 'zoom-avatar-wrap';
+      avWrap.innerHTML = `
+        <div class="zoom-avatar-circle" style="background:${escapeHtml(sp.color)};">
+          <div class="zoom-soundwave-ring"></div>
+          <span>${escapeHtml(sp.initials || deriveInitials(sp.name, speakerId))}</span>
+        </div>`;
+      tile.appendChild(avWrap);
+    }
+
+    const micIcon = isSpeaking ? SVG_ICONS.tileMicActive : SVG_ICONS.tileMicSilent;
+    const roleHtml = sp.role ? ` <span class="zoom-name-sub">• ${escapeHtml(sp.role)}</span>` : '';
+    const namePill = document.createElement('div');
+    namePill.className = 'zoom-name-pill';
+    namePill.innerHTML = `<span class="tile-mic-icon">${micIcon}</span><span>${escapeHtml(sp.name)}</span>${compact ? '' : roleHtml}`;
+    tile.appendChild(namePill);
+
+    return tile;
+  }
+
+  function renderZoomStageTiles() {
+    const keys = getActiveSpeakerKeys();
+    const participants = keys.length ? keys : [state.humanSpeakerId];
+    document.getElementById('zoom-participants-count').textContent = String(participants.length);
+
+    // Update Meeting Info Popover
+    const humanSp = state.speakers[state.humanSpeakerId];
+    document.getElementById('info-meeting-title').textContent = state.meta.meetingTitle || 'Zoom Meeting';
+    document.getElementById('info-meeting-host').textContent = humanSp ? humanSp.name : 'You';
+
+    // If screen sharing is active, render vertical filmstrip
+    if (state.activeShareFileId) {
+      const strip = document.getElementById('zoom-share-filmstrip');
+      strip.innerHTML = '';
+      participants.forEach(k => strip.appendChild(createParticipantTileEl(k, true)));
+      return;
+    }
+
+    const host = document.getElementById('zoom-tiles-host');
+    host.innerHTML = '';
+
+    if (state.studio.zoomView === 'speaker' && participants.length > 1) {
+      const activeId =
+        (ttsEngine.isSpeaking && ttsEngine.currentSpeakerId) ||
+        state.studio.lastAiSpeakerId ||
+        participants.find(k => k !== state.humanSpeakerId) ||
+        participants[0];
+
+      const view = document.createElement('div');
+      view.className = 'zoom-speaker-view';
+
+      const strip = document.createElement('div');
+      strip.className = 'zoom-speaker-strip';
+      participants
+        .filter(k => k !== activeId)
+        .forEach(k => strip.appendChild(createParticipantTileEl(k, true)));
+
+      const main = document.createElement('div');
+      main.className = 'zoom-speaker-main';
+      main.appendChild(createParticipantTileEl(activeId, false));
+
+      view.appendChild(strip);
+      view.appendChild(main);
+      host.appendChild(view);
+    } else {
+      const grid = document.createElement('div');
+      let layoutClass = 'layout-4';
+      if (participants.length <= 1) layoutClass = 'layout-1';
+      else if (participants.length === 2) layoutClass = 'layout-2';
+      else if (participants.length === 3) layoutClass = 'layout-3';
+      else if (participants.length === 4) layoutClass = 'layout-4';
+      else layoutClass = 'layout-6';
+
+      grid.className = `zoom-grid ${layoutClass}`;
+      participants.forEach(k => grid.appendChild(createParticipantTileEl(k, false)));
+      host.appendChild(grid);
+    }
+  }
+
+  function attachHumanVideoToStage() {
+    document.querySelectorAll('video[data-human-video="true"]').forEach(v => {
+      v.srcObject = localCamStream;
+      v.classList.toggle('mirrored', state.hardware.mirrorCam);
+    });
+  }
+
+  function setAiSpeakingVisual(speakerId) {
+    // Re-render if in Speaker view so active AI takes main stage
+    if (speakerId && state.studio.zoomView === 'speaker' && !state.activeShareFileId) {
+      renderZoomStageTiles();
+      return;
+    }
+    document.querySelectorAll('[data-speaker-tile]').forEach(tile => {
+      const tid = tile.dataset.speakerTile;
+      if (tid === state.humanSpeakerId) return;
+      const isSp = tid === speakerId;
+      tile.classList.toggle('speaking', isSp);
+      const micSlot = tile.querySelector('.tile-mic-icon');
+      if (micSlot) micSlot.innerHTML = isSp ? SVG_ICONS.tileMicActive : SVG_ICONS.tileMicSilent;
+    });
+  }
+
+  function updateHumanTileSpeaking(isTalking) {
+    document.querySelectorAll(`[data-speaker-tile="${state.humanSpeakerId}"]`).forEach(tile => {
+      tile.classList.toggle('speaking', isTalking);
+      const micSlot = tile.querySelector('.tile-mic-icon');
+      if (micSlot) micSlot.innerHTML = isTalking ? SVG_ICONS.tileMicActive : SVG_ICONS.tileMicSilent;
+    });
+  }
+
+  function spawnReactionEmoji(emoji) {
+    const humanTile = document.querySelector(`[data-speaker-tile="${state.humanSpeakerId}"]`);
+    if (!humanTile) return;
+    const span = document.createElement('span');
+    span.className = 'zoom-reaction-float';
+    span.textContent = emoji;
+    humanTile.appendChild(span);
+    setTimeout(() => span.remove(), 3100);
+  }
+
+  function updateZoomToolbarIcons() {
+    const micBtn = document.getElementById('zoom-btn-mute');
+    document.getElementById('icon-zoom-mic').innerHTML = state.studio.micMuted ? SVG_ICONS.micOff : SVG_ICONS.micOn;
+    document.getElementById('lbl-zoom-mic').textContent = state.studio.micMuted ? 'Unmute' : 'Mute';
+    micBtn.classList.toggle('is-off', state.studio.micMuted);
+
+    const camBtn = document.getElementById('zoom-btn-video');
+    document.getElementById('icon-zoom-cam').innerHTML = state.studio.camOff ? SVG_ICONS.camOff : SVG_ICONS.camOn;
+    document.getElementById('lbl-zoom-cam').textContent = state.studio.camOff ? 'Start Video' : 'Stop Video';
+    camBtn.classList.toggle('is-off', state.studio.camOff);
+  }
+
+  /* ==========================================================================
+     9. PRECISION RECORDING ENGINE (AUDIO MIXER + 16:9 CANVAS CROPPER + MP4)
+     ========================================================================== */
+  const recEngine = {
+    isRecording: false,
+    isPaused: false,
+    displayStream: null,
+    micStream: null,
+    audioCtx: null,
+    micGainNode: null,
+    sysGainNode: null,
+    micAnalyser: null,
+    sysAnalyser: null,
+    captureVideo: null,
+    cropCanvas: null,
+    cropCtx: null,
+    cropRaf: null,
+    vuRaf: null,
+    recorder: null,
+    chunks: [],
+    totalBytes: 0,
+    mimeType: 'video/mp4',
+    extension: 'mp4',
+    elapsedSeconds: 0,
+    timerInterval: null,
+    lastBlobUrl: null,
+    lastSaved: false
+  };
+
+  function selectBestMimeType() {
+    const candidates = [
+      { mime: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4', label: 'MP4 (H.264/AAC)' },
+      { mime: 'video/mp4;codecs=avc1,mp4a', ext: 'mp4', label: 'MP4 (H.264)' },
+      { mime: 'video/mp4', ext: 'mp4', label: 'MP4' },
+      { mime: 'video/webm;codecs=vp9,opus', ext: 'webm', label: 'WEBM (VP9)' },
+      { mime: 'video/webm;codecs=vp8,opus', ext: 'webm', label: 'WEBM (VP8)' },
+      { mime: 'video/webm', ext: 'webm', label: 'WEBM' }
+    ];
+    for (const c of candidates) {
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported(c.mime)) return c;
+    }
+    return { mime: '', ext: 'webm', label: 'WEBM' };
+  }
+
+  function promptStartRecording() {
+    if (recEngine.isRecording) {
+      stopRecordingAndReview();
+      return;
+    }
+    document.getElementById('modal-precapture').classList.remove('hidden');
+  }
+
+  async function beginCaptureSequence() {
+    document.getElementById('modal-precapture').classList.add('hidden');
+
+    // Attempt fullscreen so viewport (0,0) aligns pixel-for-pixel with screen (0,0)
+    try {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch (_) {
+      showToast('Fullscreen declined — use the "Crop" button if top offset needs adjustment.', 'warn');
+    }
+
+    // Wait briefly for fullscreen layout reflow
+    await new Promise(r => setTimeout(r, 200));
+    resizeZoomStageTo16x9();
+
+    // Request screen/tab capture with system audio
+    let displayStream;
+    try {
+      displayStream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 30, cursor: 'never' },
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false
+        },
+        systemAudio: 'include',
+        preferCurrentTab: false
+      });
+    } catch (err) {
+      showToast('Screen capture cancelled.', 'info');
+      return;
+    }
+
+    recEngine.displayStream = displayStream;
+
+    // Check if system audio track was actually shared
+    const hasSysAudio = displayStream.getAudioTracks().length > 0;
+    if (!hasSysAudio) {
+      document.getElementById('modal-no-sysaudio').classList.remove('hidden');
+      return;
+    }
+
+    await finalizeAndStartMediaRecorder();
+  }
+
+  async function finalizeAndStartMediaRecorder() {
+    try {
+      // Acquire selected microphone stream for recording
+      const audioConstraints = state.hardware.micId
+        ? {
+            deviceId: { exact: state.hardware.micId },
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          }
+        : { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+
+      recEngine.micStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+    } catch (e) {
+      showToast('Could not access microphone for recording. Continuing without mic.', 'warn');
+      recEngine.micStream = null;
+    }
+
+    // 1. Web Audio Live Mixer
+    const AC = window.AudioContext || window.webkitAudioContext;
+    recEngine.audioCtx = new AC();
+    if (recEngine.audioCtx.state === 'suspended') {
+      await recEngine.audioCtx.resume();
+    }
+
+    const dest = recEngine.audioCtx.createMediaStreamDestination();
+
+    // Mic chain (NOT connected to audioCtx.destination to avoid echo)
+    recEngine.micGainNode = recEngine.audioCtx.createGain();
+    recEngine.micGainNode.gain.value = state.studio.micMuted ? 0 : state.studio.micGain / 100;
+    recEngine.micAnalyser = recEngine.audioCtx.createAnalyser();
+    recEngine.micAnalyser.fftSize = 256;
+
+    if (recEngine.micStream && recEngine.micStream.getAudioTracks().length) {
+      const micSrc = recEngine.audioCtx.createMediaStreamSource(recEngine.micStream);
+      micSrc.connect(recEngine.micGainNode);
+      recEngine.micGainNode.connect(recEngine.micAnalyser);
+      recEngine.micGainNode.connect(dest);
+    }
+
+    // System/AI audio chain
+    recEngine.sysGainNode = recEngine.audioCtx.createGain();
+    recEngine.sysGainNode.gain.value = state.studio.sysGain / 100;
+    recEngine.sysAnalyser = recEngine.audioCtx.createAnalyser();
+    recEngine.sysAnalyser.fftSize = 256;
+
+    if (recEngine.displayStream && recEngine.displayStream.getAudioTracks().length) {
+      const sysSrc = recEngine.audioCtx.createMediaStreamSource(
+        new MediaStream(recEngine.displayStream.getAudioTracks())
+      );
+      sysSrc.connect(recEngine.sysGainNode);
+      recEngine.sysGainNode.connect(recEngine.sysAnalyser);
+      recEngine.sysGainNode.connect(dest);
+    }
+
+    // 2. Stage-Only Canvas Cropper
+    const is1080 = state.hardware.quality === '1080p';
+    const targetW = is1080 ? 1920 : 1280;
+    const targetH = is1080 ? 1080 : 720;
+
+    recEngine.cropCanvas = document.createElement('canvas');
+    recEngine.cropCanvas.width = targetW;
+    recEngine.cropCanvas.height = targetH;
+    recEngine.cropCtx = recEngine.cropCanvas.getContext('2d', { alpha: false });
+
+    recEngine.captureVideo = document.createElement('video');
+    recEngine.captureVideo.muted = true;
+    recEngine.captureVideo.playsInline = true;
+    recEngine.captureVideo.srcObject = new MediaStream(recEngine.displayStream.getVideoTracks());
+    await recEngine.captureVideo.play();
+
+    const zoomStageEl = document.getElementById('zoom-stage');
+    let lastDrawTime = 0;
+    const frameInterval = 1000 / 30;
+
+    function drawCropFrame(now) {
+      if (!recEngine.isRecording) return;
+      recEngine.cropRaf = requestAnimationFrame(drawCropFrame);
+      if (recEngine.isPaused) return;
+      if (now - lastDrawTime < frameInterval - 2) return;
+      lastDrawTime = now;
+
+      const vid = recEngine.captureVideo;
+      if (!vid || vid.readyState < 2 || !vid.videoWidth) return;
+
+      const rect = zoomStageEl.getBoundingClientRect();
+      const scaleX = vid.videoWidth / window.innerWidth;
+      const scaleY = vid.videoHeight / window.innerHeight;
+
+      const sx = Math.max(0, (rect.left + state.studio.calibX) * scaleX);
+      const sy = Math.max(0, (rect.top + state.studio.calibY) * scaleY);
+      const sw = Math.min(vid.videoWidth - sx, rect.width * scaleX);
+      const sh = Math.min(vid.videoHeight - sy, rect.height * scaleY);
+
+      const ctx = recEngine.cropCtx;
+      ctx.fillStyle = '#1a1a1a';
+      ctx.fillRect(0, 0, targetW, targetH);
+
+      if (sw > 4 && sh > 4) {
+        ctx.drawImage(vid, sx, sy, sw, sh, 0, 0, targetW, targetH);
+      }
+    }
+
+    // 3. Combine Cropped Video + Mixed Audio into MediaRecorder
+    const canvasStream = recEngine.cropCanvas.captureStream(30);
+    const mixedTracks = [
+      ...canvasStream.getVideoTracks(),
+      ...dest.stream.getAudioTracks()
+    ];
+    const finalStream = new MediaStream(mixedTracks);
+
+    const chosen = selectBestMimeType();
+    recEngine.mimeType = chosen.mime;
+    recEngine.extension = chosen.ext;
+    recEngine.formatLabel = chosen.label;
+    recEngine.chunks = [];
+    recEngine.totalBytes = 0;
+    recEngine.elapsedSeconds = 0;
+    recEngine.isRecording = true;
+    recEngine.isPaused = false;
+    recEngine.lastSaved = false;
+
+    const recOptions = {
+      videoBitsPerSecond: is1080 ? 5_000_000 : 2_500_000,
+      audioBitsPerSecond: 128_000
+    };
+    if (chosen.mime) recOptions.mimeType = chosen.mime;
+
+    recEngine.recorder = new MediaRecorder(finalStream, recOptions);
+    recEngine.recorder.ondataavailable = e => {
+      if (e.data && e.data.size > 0) {
+        recEngine.chunks.push(e.data);
+        recEngine.totalBytes += e.data.size;
+        document.getElementById('dir-rec-size').textContent = `${(recEngine.totalBytes / (1024 * 1024)).toFixed(1)} MB`;
+      }
+    };
+
+    recEngine.recorder.onstop = () => {
+      assembleAndOpenReplayModal();
+    };
+
+    // Handle user clicking browser's native "Stop sharing" button
+    recEngine.displayStream.getVideoTracks()[0].addEventListener('ended', () => {
+      if (recEngine.isRecording) stopRecordingAndReview();
+    });
+
+    recEngine.cropRaf = requestAnimationFrame(drawCropFrame);
+    startRecordingVuMeters();
+    recEngine.recorder.start(1000);
+
+    // Timer
+    recEngine.timerInterval = setInterval(() => {
+      if (!recEngine.isPaused && recEngine.isRecording) {
+        recEngine.elapsedSeconds++;
+        const t = formatMMSS(recEngine.elapsedSeconds);
+        document.getElementById('dir-rec-timer').textContent = t;
+        document.getElementById('zoom-rec-timer').textContent = t;
+      }
+    }, 1000);
+
+    updateRecordingUI();
+    showToast(`Recording started (${state.hardware.quality}, ${chosen.label}).`, 'success');
+  }
+
+  function startRecordingVuMeters() {
+    const micData = new Uint8Array(recEngine.micAnalyser.frequencyBinCount);
+    const sysData = new Uint8Array(recEngine.sysAnalyser.frequencyBinCount);
+    const micBar = document.getElementById('dir-vu-mic');
+    const sysBar = document.getElementById('dir-vu-sys');
+
+    function calcLevel(analyser, arr) {
+      analyser.getByteTimeDomainData(arr);
+      let s = 0;
+      for (let i = 0; i < arr.length; i++) {
+        const v = (arr[i] - 128) / 128;
+        s += v * v;
+      }
+      return Math.min(100, Math.round(Math.sqrt(s / arr.length) * 340));
+    }
+
+    function loop() {
+      if (!recEngine.isRecording) return;
+      micBar.style.width = `${state.studio.micMuted ? 0 : calcLevel(recEngine.micAnalyser, micData)}%`;
+      sysBar.style.width = `${calcLevel(recEngine.sysAnalyser, sysData)}%`;
+      recEngine.vuRaf = requestAnimationFrame(loop);
+    }
+    loop();
+  }
+
+  function togglePauseRecording() {
+    if (!recEngine.isRecording || !recEngine.recorder) return;
+    if (recEngine.isPaused) {
+      recEngine.recorder.resume();
+      recEngine.isPaused = false;
+      showToast('Recording resumed.', 'success');
+    } else {
+      recEngine.recorder.pause();
+      recEngine.isPaused = true;
+      showToast('Recording paused.', 'warn');
+    }
+    updateRecordingUI();
+  }
+
+  function stopRecordingAndReview() {
+    if (!recEngine.isRecording) return;
+    recEngine.isRecording = false;
+    recEngine.isPaused = false;
+    clearInterval(recEngine.timerInterval);
+    cancelAnimationFrame(recEngine.cropRaf);
+    cancelAnimationFrame(recEngine.vuRaf);
+    stopAllTTS();
+
+    if (recEngine.recorder && recEngine.recorder.state !== 'inactive') {
+      recEngine.recorder.stop();
+    }
+
+    // Stop display capture & recording mic clone (keep lobby/stage webcam alive!)
+    if (recEngine.displayStream) {
+      recEngine.displayStream.getTracks().forEach(t => t.stop());
+      recEngine.displayStream = null;
+    }
+    if (recEngine.micStream) {
+      recEngine.micStream.getTracks().forEach(t => t.stop());
+      recEngine.micStream = null;
+    }
+    if (recEngine.audioCtx) {
+      try { recEngine.audioCtx.close(); } catch (_) {}
+      recEngine.audioCtx = null;
+    }
+
+    document.getElementById('dir-vu-sys').style.width = '0%';
+
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+
+    updateRecordingUI();
+  }
+
+  function updateRecordingUI() {
+    const startBtn = document.getElementById('dir-btn-rec-start');
+    const pauseBtn = document.getElementById('dir-btn-rec-pause');
+    const stopBtn = document.getElementById('dir-btn-rec-stop');
+    const zoomPill = document.getElementById('zoom-rec-pill');
+    const zoomRecLabel = document.getElementById('zoom-rec-label');
+    const zoomBarRecBtn = document.getElementById('zoom-btn-record');
+    const zoomBarRecLbl = document.getElementById('lbl-zoom-rec');
+
+    if (recEngine.isRecording) {
+      startBtn.classList.add('hidden');
+      pauseBtn.classList.remove('hidden');
+      stopBtn.classList.remove('hidden');
+      pauseBtn.textContent = recEngine.isPaused ? 'Resume' : 'Pause';
+
+      zoomPill.classList.remove('hidden');
+      zoomPill.classList.toggle('paused', recEngine.isPaused);
+      zoomRecLabel.textContent = recEngine.isPaused ? 'Paused' : 'Recording...';
+
+      zoomBarRecBtn.classList.add('rec-active');
+      zoomBarRecLbl.textContent = 'Stop Rec';
+    } else {
+      startBtn.classList.remove('hidden');
+      pauseBtn.classList.add('hidden');
+      stopBtn.classList.add('hidden');
+
+      zoomPill.classList.add('hidden');
+      zoomPill.classList.remove('paused');
+
+      zoomBarRecBtn.classList.remove('rec-active');
+      zoomBarRecLbl.textContent = 'Record';
+    }
+  }
+
+  function assembleAndOpenReplayModal() {
+    if (recEngine.lastBlobUrl) {
+      URL.revokeObjectURL(recEngine.lastBlobUrl);
+      recEngine.lastBlobUrl = null;
+    }
+
+    const blob = new Blob(recEngine.chunks, { type: recEngine.mimeType || 'video/webm' });
+    recEngine.lastBlobUrl = URL.createObjectURL(blob);
+
+    const videoEl = document.getElementById('replay-video');
+    videoEl.src = recEngine.lastBlobUrl;
+    videoEl.load();
+
+    document.getElementById('replay-meta-duration').textContent = formatMMSS(recEngine.elapsedSeconds);
+    document.getElementById('replay-meta-size').textContent = `${(blob.size / (1024 * 1024)).toFixed(2)} MB`;
+    document.getElementById('replay-meta-res').textContent = state.hardware.quality === '1080p' ? '1920×1080' : '1280×720';
+    document.getElementById('replay-meta-fmt').textContent = (recEngine.extension || 'mp4').toUpperCase();
+    document.getElementById('replay-filename').value = buildExportFilename(recEngine.extension || 'mp4');
+
+    document.getElementById('modal-replay').classList.remove('hidden');
+  }
+
+  /* ==========================================================================
+     10. LOBBY UI RENDERING & SYNC
+     ========================================================================== */
+  function syncLobbyInputs() {
+    document.getElementById('meta-unit').value = state.meta.unitCode;
+    document.getElementById('meta-roleplay').value = state.meta.roleplayTitle;
+    document.getElementById('meta-meeting').value = state.meta.meetingTitle;
+    document.getElementById('meta-disclosure').value = state.meta.disclosure;
+    document.getElementById('transcript-input').value = state.transcriptText;
+    document.getElementById('chk-mirror-cam').checked = state.hardware.mirrorCam;
+    document.getElementById('opt-720p').classList.toggle('active', state.hardware.quality === '720p');
+    document.getElementById('opt-1080p').classList.toggle('active', state.hardware.quality === '1080p');
+    document.getElementById('filename-preview-badge').textContent = buildExportFilename('mp4');
+  }
+
+  function renderParticipantCards() {
+    const container = document.getElementById('participants-container');
+    const keys = getActiveSpeakerKeys();
+    if (!keys.length) {
+      container.innerHTML = `<div class="field-hint" style="text-align:center; padding:14px;">Paste a transcript above (e.g. <code>A: Hello</code>) to generate participant cards.</div>`;
+      return;
+    }
+
+    container.innerHTML = '';
+
+    keys.forEach(key => {
+      const sp = state.speakers[key];
+      if (!sp) return;
+      const isHuman = key === state.humanSpeakerId;
+
+      const card = document.createElement('div');
+      card.className = `participant-card ${isHuman ? 'is-human' : ''}`;
+
+      const swatchesHtml = AVATAR_SWATCHES.map(
+        col => `<button type="button" class="swatch-btn ${sp.color === col ? 'active' : ''}" style="background:${col};" data-swatch="${col}" title="${col}"></button>`
+      ).join('');
+
+      card.innerHTML = `
+        <div class="pcard-top">
+          <div class="pcard-avatar" style="background:${escapeHtml(sp.color)};">${escapeHtml(sp.initials)}</div>
+          <div style="flex:1; min-width:0;">
+            <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+              <span class="pcard-key-badge">${escapeHtml(key)}</span>
+              <span class="pcard-role-tag ${isHuman ? 'human' : 'ai'}">${isHuman ? 'Human (Live Webcam)' : 'AI Coworker (TTS)'}</span>
+            </div>
+          </div>
+          <div class="swatch-row">${swatchesHtml}</div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label>Display Name</label>
+            <input type="text" data-field="name" value="${escapeHtml(sp.name)}" />
+          </div>
+          <div class="field">
+            <label>Role / Subtitle</label>
+            <input type="text" data-field="role" value="${escapeHtml(sp.role || '')}" placeholder="e.g. Operations Manager" />
+          </div>
+          <div class="field" style="max-width:110px;">
+            <label>Initials</label>
+            <input type="text" data-field="initials" maxlength="3" value="${escapeHtml(sp.initials)}" />
+          </div>
+        </div>
+
+        ${
+          !isHuman
+            ? `
+          <div class="voice-controls">
+            <div class="field">
+              <label>AI Voice (Microsoft Natural Voices Listed First)</label>
+              <select data-field="voiceURI">${buildVoiceOptionsHtml(sp.voiceURI)}</select>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" data-test-voice="${escapeHtml(key)}">Test Voice</button>
+          </div>
+          <div class="sliders-row">
+            <div class="field">
+              <label>Speaking Rate <span data-rate-val>${Number(sp.rate).toFixed(2)}x</span></label>
+              <input type="range" data-field="rate" min="0.6" max="1.6" step="0.05" value="${sp.rate}" />
+            </div>
+            <div class="field">
+              <label>Pitch <span data-pitch-val>${Number(sp.pitch).toFixed(2)}</span></label>
+              <input type="range" data-field="pitch" min="0.6" max="1.5" step="0.05" value="${sp.pitch}" />
+            </div>
+          </div>`
+            : ''
+        }
+      `;
+
+      // Wire events for this card
+      card.querySelectorAll('[data-swatch]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sp.color = btn.dataset.swatch;
+          card.querySelector('.pcard-avatar').style.background = sp.color;
+          card.querySelectorAll('[data-swatch]').forEach(b => b.classList.toggle('active', b === btn));
+          scheduleSave();
+        });
+      });
+
+      card.querySelector('[data-field="name"]').addEventListener('input', e => {
+        sp.name = e.target.value;
+        if (!sp.initialsCustom) {
+          sp.initials = deriveInitials(sp.name, key);
+          card.querySelector('[data-field="initials"]').value = sp.initials;
+          card.querySelector('.pcard-avatar').textContent = sp.initials;
+        }
+        scheduleSave();
+      });
+
+      card.querySelector('[data-field="role"]').addEventListener('input', e => {
+        sp.role = e.target.value;
+        scheduleSave();
+      });
+
+      card.querySelector('[data-field="initials"]').addEventListener('input', e => {
+        sp.initials = e.target.value.toUpperCase();
+        sp.initialsCustom = Boolean(sp.initials.trim());
+        card.querySelector('.pcard-avatar').textContent = sp.initials || '?';
+        scheduleSave();
+      });
+
+      if (!isHuman) {
+        card.querySelector('[data-field="voiceURI"]').addEventListener('change', e => {
+          sp.voiceURI = e.target.value;
+          scheduleSave();
+        });
+
+        const rateInput = card.querySelector('[data-field="rate"]');
+        rateInput.addEventListener('input', e => {
+          sp.rate = parseFloat(e.target.value);
+          card.querySelector('[data-rate-val]').textContent = `${sp.rate.toFixed(2)}x`;
+          scheduleSave();
+        });
+
+        const pitchInput = card.querySelector('[data-field="pitch"]');
+        pitchInput.addEventListener('input', e => {
+          sp.pitch = parseFloat(e.target.value);
+          card.querySelector('[data-pitch-val]').textContent = sp.pitch.toFixed(2);
+          scheduleSave();
+        });
+
+        card.querySelector('[data-test-voice]').addEventListener('click', () => {
+          speakTextAsProfile(
+            key,
+            `Hi, I'm ${sp.name || 'your colleague'}. Ready to start our roleplay meeting whenever you are.`
+          );
+        });
+      }
+
+      container.appendChild(card);
+    });
+  }
+
+  function updateAdlibSpeakerDropdown() {
+    const sel = document.getElementById('select-adlib-speaker');
+    const aiKeys = getActiveSpeakerKeys().filter(k => k !== state.humanSpeakerId);
+    if (!aiKeys.length) {
+      sel.innerHTML = `<option value="">No AI</option>`;
+      return;
+    }
+    const chosen =
+      state.studio.lastAiSpeakerId && aiKeys.includes(state.studio.lastAiSpeakerId)
+        ? state.studio.lastAiSpeakerId
+        : aiKeys[0];
+
+    sel.innerHTML = aiKeys
+      .map(k => `<option value="${escapeHtml(k)}" ${k === chosen ? 'selected' : ''}>${escapeHtml(k)}: ${escapeHtml(state.speakers[k].name)}</option>`)
+      .join('');
+  }
+
+  /* ==========================================================================
+     11. VIEW SWITCHING (LOBBY <-> STUDIO)
+     ========================================================================== */
+  function enterMeetingStudio() {
+    parseTranscript();
+    if (!state.turns.length) {
+      showToast('Add at least one line to your transcript before launching.', 'warn');
+      return;
+    }
+    stopAllTTS();
+    state.studio.view = 'studio';
+    state.studio.activeTurnIdx = -1;
+
+    document.getElementById('view-lobby').classList.add('hidden');
+    document.getElementById('view-studio').classList.remove('hidden');
+
+    // Sync compliance strip
+    const discText = (state.meta.disclosure || DEFAULT_DISCLOSURE)
+      .replace(/\[Unit Code\]/gi, state.meta.unitCode || '[Unit Code]')
+      .replace(/\[Your Name\]/gi, state.speakers[state.humanSpeakerId]?.name || '[Your Name]');
+    document.getElementById('compliance-display-text').textContent = `AI Disclosure: "${discText}"`;
+    document.getElementById('compliance-strip').classList.remove('hidden', 'spoken');
+    document.getElementById('chk-disclosure-spoken').checked = false;
+
+    // Sync dock mode
+    applyDockMode();
+
+    // Sync controls
+    document.getElementById('chk-autochain').checked = state.studio.autoChainAI;
+    document.getElementById('select-chain-delay').value = String(state.studio.autoChainDelay);
+
+    renderTeleprompter();
+    updateAdlibSpeakerDropdown();
+    renderDirectorDocSwitcher();
+    renderSharePickerGrid();
+    updateZoomToolbarIcons();
+    renderZoomStageTiles();
+    resizeZoomStageTo16x9();
+
+    stageResizeObserver.observe(document.getElementById('stage-wrapper'));
+  }
+
+  function exitMeetingStudio() {
+    if (recEngine.isRecording) {
+      stopRecordingAndReview();
+      return;
+    }
+    stopAllTTS();
+    state.studio.view = 'lobby';
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+    document.getElementById('view-studio').classList.add('hidden');
+    document.getElementById('view-lobby').classList.remove('hidden');
+    stageResizeObserver.disconnect();
+  }
+
+  function applyDockMode() {
+    const studio = document.getElementById('view-studio');
+    studio.classList.toggle('dock-top', state.studio.dockMode === 'top');
+    studio.classList.toggle('dock-right', state.studio.dockMode === 'right');
+    document.getElementById('dock-btn-label').textContent =
+      state.studio.dockMode === 'top' ? 'Dock: Top' : 'Dock: Right';
+    setTimeout(resizeZoomStageTo16x9, 30);
+  }
+
+  /* ==========================================================================
+     12. ZOOM SIDE DRAWER (CHAT / PARTICIPANTS)
+     ========================================================================== */
+  function toggleZoomDrawer(mode) {
+    const drawer = document.getElementById('zoom-side-drawer');
+    if (state.studio.drawerMode === mode) {
+      state.studio.drawerMode = null;
+      drawer.classList.add('hidden');
+      resizeZoomStageTo16x9();
+      return;
+    }
+    state.studio.drawerMode = mode;
+    drawer.classList.remove('hidden');
+    renderZoomDrawer();
+    resizeZoomStageTo16x9();
+  }
+
+  function renderZoomDrawer() {
+    const title = document.getElementById('zoom-drawer-title');
+    const body = document.getElementById('zoom-drawer-body');
+    const footer = document.getElementById('zoom-drawer-footer');
+
+    if (state.studio.drawerMode === 'chat') {
+      title.textContent = 'Meeting Chat';
+      footer.classList.remove('hidden');
+      if (!state.studio.chatMessages.length) {
+        body.innerHTML = `<div style="color:#888; text-align:center; margin-top:20px;">Messages can only be seen by people in the call.</div>`;
+      } else {
+        body.innerHTML = state.studio.chatMessages
+          .map(m => `<div class="zoom-chat-msg"><strong>${escapeHtml(m.sender)} • ${m.time}</strong>${escapeHtml(m.text)}</div>`)
+          .join('');
+        body.scrollTop = body.scrollHeight;
+      }
+    } else if (state.studio.drawerMode === 'participants') {
+      const keys = getActiveSpeakerKeys();
+      title.textContent = `Participants (${keys.length})`;
+      footer.classList.add('hidden');
+      body.innerHTML = keys
+        .map(k => {
+          const sp = state.speakers[k];
+          const isHost = k === state.humanSpeakerId;
+          return `
+            <div style="display:flex; align-items:center; gap:9px; padding:5px 2px;">
+              <div style="width:28px; height:28px; border-radius:50%; background:${escapeHtml(sp.color)}; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; color:#fff;">${escapeHtml(sp.initials)}</div>
+              <div style="flex:1; min-width:0;">
+                <div style="font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(sp.name)} ${isHost ? '<span style="color:#94a3b8;">(Host, me)</span>' : ''}</div>
+                ${sp.role ? `<div style="font-size:10.5px; color:#888;">${escapeHtml(sp.role)}</div>` : ''}
+              </div>
+            </div>`;
+        })
+        .join('');
+    }
+  }
+
+  /* ==========================================================================
+     13. EVENT WIRING
+     ========================================================================== */
+  function wireAllEvents() {
+    // Metadata inputs
+    document.getElementById('meta-unit').addEventListener('input', e => {
+      state.meta.unitCode = e.target.value;
+      document.getElementById('filename-preview-badge').textContent = buildExportFilename('mp4');
+      scheduleSave();
+    });
+    document.getElementById('meta-roleplay').addEventListener('input', e => {
+      state.meta.roleplayTitle = e.target.value;
+      document.getElementById('filename-preview-badge').textContent = buildExportFilename('mp4');
+      scheduleSave();
+    });
+    document.getElementById('meta-meeting').addEventListener('input', e => {
+      state.meta.meetingTitle = e.target.value;
+      scheduleSave();
+    });
+    document.getElementById('meta-disclosure').addEventListener('input', e => {
+      state.meta.disclosure = e.target.value;
+      scheduleSave();
+    });
+
+    // Transcript input & Human Speaker reassignment
+    document.getElementById('transcript-input').addEventListener('input', e => {
+      state.transcriptText = e.target.value;
+      parseTranscript();
+      autoAssignVoices();
+      renderParticipantCards();
+      scheduleSave();
+    });
+
+    document.getElementById('select-human-speaker').addEventListener('change', e => {
+      state.humanSpeakerId = e.target.value;
+      autoAssignVoices();
+      renderParticipantCards();
+      scheduleSave();
+    });
+
+    // Sample / Export / Import JSON
+    document.getElementById('btn-load-sample').addEventListener('click', () => loadSampleProject(true));
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const payload = {
+        meta: state.meta,
+        transcriptText: state.transcriptText,
+        humanSpeakerId: state.humanSpeakerId,
+        speakers: state.speakers,
+        hardware: state.hardware
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${sanitizeFilenamePart(state.meta.unitCode) || 'project'}_${sanitizeFilenamePart(state.meta.roleplayTitle) || 'roleplay'}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Project exported as .json', 'success');
+    });
+
+    document.getElementById('btn-import-json').addEventListener('click', () => {
+      document.getElementById('input-import-json').click();
+    });
+
+    document.getElementById('input-import-json').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (data.meta) Object.assign(state.meta, data.meta);
+        if (typeof data.transcriptText === 'string') state.transcriptText = data.transcriptText;
+        if (data.humanSpeakerId) state.humanSpeakerId = data.humanSpeakerId;
+        if (data.speakers) state.speakers = data.speakers;
+        if (data.hardware) Object.assign(state.hardware, data.hardware);
+        syncLobbyInputs();
+        parseTranscript();
+        autoAssignVoices();
+        renderParticipantCards();
+        scheduleSave();
+        showToast(`Imported "${file.name}"`, 'success');
+      } catch (err) {
+        showToast('Invalid project JSON file.', 'error');
+      }
+      e.target.value = '';
+    });
+
+    // Launch Studio
+    document.getElementById('btn-launch-studio').addEventListener('click', enterMeetingStudio);
+
+    // Hardware selectors
+    document.getElementById('btn-refresh-devices').addEventListener('click', async () => {
+      await populateDeviceDropdowns();
+      await startLocalMedia();
+      showToast('Hardware devices refreshed.', 'info');
+    });
+
+    document.getElementById('select-camera').addEventListener('change', async e => {
+      state.hardware.cameraId = e.target.value;
+      scheduleSave();
+      await startLocalMedia();
+    });
+
+    document.getElementById('select-mic').addEventListener('change', async e => {
+      state.hardware.micId = e.target.value;
+      scheduleSave();
+      await startLocalMedia();
+    });
+
+    document.getElementById('chk-mirror-cam').addEventListener('change', e => {
+      state.hardware.mirrorCam = e.target.checked;
+      document.getElementById('lobby-webcam-video').classList.toggle('mirrored', state.hardware.mirrorCam);
+      attachHumanVideoToStage();
+      scheduleSave();
+    });
+
+    document.querySelectorAll('.quality-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.hardware.quality = btn.dataset.quality;
+        document.getElementById('opt-720p').classList.toggle('active', state.hardware.quality === '720p');
+        document.getElementById('opt-1080p').classList.toggle('active', state.hardware.quality === '1080p');
+        scheduleSave();
+      });
+    });
+
+    document.getElementById('btn-mic-check').addEventListener('click', runFiveSecondMicCheck);
+
+    // Lobby Dropzone
+    const dropzone = document.getElementById('lobby-dropzone');
+    const fileInput = document.getElementById('input-present-files');
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('dragover', e => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      handleUploadedFiles(e.dataTransfer.files);
+    });
+    fileInput.addEventListener('change', e => {
+      handleUploadedFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    // Studio Director Top Controls
+    document.getElementById('btn-back-lobby').addEventListener('click', exitMeetingStudio);
+    document.getElementById('btn-toggle-dock').addEventListener('click', () => {
+      state.studio.dockMode = state.studio.dockMode === 'top' ? 'right' : 'top';
+      applyDockMode();
+      scheduleSave();
+    });
+
+    document.getElementById('btn-fullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
+
+    document.getElementById('btn-font-dec').addEventListener('click', () => {
+      state.studio.teleprompterFontSize = Math.max(11, state.studio.teleprompterFontSize - 1);
+      document.getElementById('teleprompter-list').style.fontSize = `${state.studio.teleprompterFontSize}px`;
+      scheduleSave();
+    });
+    document.getElementById('btn-font-inc').addEventListener('click', () => {
+      state.studio.teleprompterFontSize = Math.min(26, state.studio.teleprompterFontSize + 1);
+      document.getElementById('teleprompter-list').style.fontSize = `${state.studio.teleprompterFontSize}px`;
+      scheduleSave();
+    });
+
+    // Crop Calibration Popover
+    document.getElementById('btn-calib-toggle').addEventListener('click', () => {
+      document.getElementById('calib-popover').classList.toggle('hidden');
+    });
+    document.getElementById('btn-calib-close').addEventListener('click', () => {
+      document.getElementById('calib-popover').classList.add('hidden');
+    });
+    document.getElementById('calib-y').addEventListener('input', e => {
+      state.studio.calibY = Number(e.target.value);
+      document.getElementById('calib-y-val').textContent = String(state.studio.calibY);
+    });
+    document.getElementById('calib-x').addEventListener('input', e => {
+      state.studio.calibX = Number(e.target.value);
+      document.getElementById('calib-x-val').textContent = String(state.studio.calibX);
+    });
+    document.getElementById('btn-calib-reset').addEventListener('click', () => {
+      state.studio.calibX = 0;
+      state.studio.calibY = 0;
+      document.getElementById('calib-x').value = '0';
+      document.getElementById('calib-y').value = '0';
+      document.getElementById('calib-x-val').textContent = '0';
+      document.getElementById('calib-y-val').textContent = '0';
+    });
+
+    // Mixer Sliders
+    document.getElementById('slider-mic-gain').addEventListener('input', e => {
+      state.studio.micGain = Number(e.target.value);
+      document.getElementById('lbl-mic-gain').textContent = `${state.studio.micGain}%`;
+      if (recEngine.micGainNode && !state.studio.micMuted) {
+        recEngine.micGainNode.gain.value = state.studio.micGain / 100;
+      }
+    });
+    document.getElementById('slider-sys-gain').addEventListener('input', e => {
+      state.studio.sysGain = Number(e.target.value);
+      document.getElementById('lbl-sys-gain').textContent = `${state.studio.sysGain}%`;
+      if (recEngine.sysGainNode) {
+        recEngine.sysGainNode.gain.value = state.studio.sysGain / 100;
+      }
+    });
+
+    // Compliance Strip
+    document.getElementById('chk-disclosure-spoken').addEventListener('change', e => {
+      document.getElementById('compliance-strip').classList.toggle('spoken', e.target.checked);
+    });
+    document.getElementById('btn-hide-compliance').addEventListener('click', () => {
+      document.getElementById('compliance-strip').classList.add('hidden');
+    });
+
+    // Cue & Auto-Chain Controls
+    document.getElementById('btn-cue-prev').addEventListener('click', triggerPrevTurn);
+    document.getElementById('btn-cue-next').addEventListener('click', triggerNextTurn);
+    document.getElementById('btn-cue-stop').addEventListener('click', () => {
+      stopAllTTS();
+      showToast('AI speech silenced.', 'info');
+    });
+    document.getElementById('chk-autochain').addEventListener('change', e => {
+      state.studio.autoChainAI = e.target.checked;
+      scheduleSave();
+    });
+    document.getElementById('select-chain-delay').addEventListener('change', e => {
+      state.studio.autoChainDelay = Number(e.target.value);
+      scheduleSave();
+    });
+
+    // Backchannel & Ad-Lib
+    document.querySelectorAll('#backchannel-pad .bc-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const spId = document.getElementById('select-adlib-speaker').value;
+        if (!spId) {
+          showToast('No AI participant available for backchannel.', 'warn');
+          return;
+        }
+        speakTextAsProfile(spId, btn.dataset.text);
+      });
+    });
+
+    function speakAdlibInput() {
+      const inp = document.getElementById('input-adlib-text');
+      const txt = inp.value.trim();
+      const spId = document.getElementById('select-adlib-speaker').value;
+      if (!txt || !spId) return;
+      speakTextAsProfile(spId, txt);
+      inp.value = '';
+    }
+    document.getElementById('btn-say-adlib').addEventListener('click', speakAdlibInput);
+    document.getElementById('input-adlib-text').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        speakAdlibInput();
+      }
+    });
+
+    // Director Presentation Quick Switcher
+    document.getElementById('dir-doc-switcher').addEventListener('change', e => {
+      if (!e.target.value) stopScreenShare();
+      else startSharingFile(e.target.value);
+    });
+    document.getElementById('dir-pdf-prev').addEventListener('click', () => stepPdfPage(-1));
+    document.getElementById('dir-pdf-next').addEventListener('click', () => stepPdfPage(1));
+
+    // In-Stage Doc Controls
+    document.getElementById('doc-prev-page').addEventListener('click', () => stepPdfPage(-1));
+    document.getElementById('doc-next-page').addEventListener('click', () => stepPdfPage(1));
+    document.getElementById('doc-fit-mode').addEventListener('click', () => {
+      state.docViewer.fitMode = state.docViewer.fitMode === 'width' ? 'page' : 'width';
+      state.docViewer.zoom = 1.0;
+      renderActiveDocument();
+    });
+    document.getElementById('doc-zoom-out').addEventListener('click', () => {
+      state.docViewer.zoom = Math.max(0.5, +(state.docViewer.zoom - 0.15).toFixed(2));
+      renderActiveDocument();
+    });
+    document.getElementById('doc-zoom-in').addEventListener('click', () => {
+      state.docViewer.zoom = Math.min(2.5, +(state.docViewer.zoom + 0.15).toFixed(2));
+      renderActiveDocument();
+    });
+    document.getElementById('btn-stop-share').addEventListener('click', stopScreenShare);
+
+    // Zoom Stage Top & Bottom Toolbar
+    document.getElementById('zoom-btn-info').addEventListener('click', () => {
+      document.getElementById('zoom-info-popover').classList.toggle('hidden');
+    });
+    document.getElementById('zoom-btn-security').addEventListener('click', () => {
+      document.getElementById('zoom-info-popover').classList.toggle('hidden');
+    });
+
+    document.getElementById('zoom-btn-view').addEventListener('click', () => {
+      state.studio.zoomView = state.studio.zoomView === 'gallery' ? 'speaker' : 'gallery';
+      document.getElementById('zoom-view-label').textContent =
+        state.studio.zoomView === 'gallery' ? 'View: Gallery' : 'View: Speaker';
+      renderZoomStageTiles();
+    });
+
+    document.getElementById('zoom-btn-mute').addEventListener('click', () => {
+      state.studio.micMuted = !state.studio.micMuted;
+      if (recEngine.micGainNode) {
+        recEngine.micGainNode.gain.value = state.studio.micMuted ? 0 : state.studio.micGain / 100;
+      }
+      if (state.studio.micMuted) {
+        humanSpeakingState = false;
+        updateHumanTileSpeaking(false);
+        showToast('Microphone muted.', 'warn');
+      } else {
+        showToast('Microphone unmuted.', 'success');
+      }
+      updateZoomToolbarIcons();
+    });
+
+    document.getElementById('zoom-btn-video').addEventListener('click', () => {
+      state.studio.camOff = !state.studio.camOff;
+      updateZoomToolbarIcons();
+      renderZoomStageTiles();
+    });
+
+    document.getElementById('zoom-btn-participants').addEventListener('click', () => toggleZoomDrawer('participants'));
+    document.getElementById('zoom-btn-chat').addEventListener('click', () => toggleZoomDrawer('chat'));
+    document.getElementById('zoom-drawer-close').addEventListener('click', () => toggleZoomDrawer(state.studio.drawerMode));
+
+    function sendZoomChat() {
+      const inp = document.getElementById('zoom-chat-input');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      state.studio.chatMessages.push({
+        sender: state.speakers[state.humanSpeakerId]?.name || 'You',
+        text: txt,
+        time: timeStr
+      });
+      inp.value = '';
+      renderZoomDrawer();
+    }
+    document.getElementById('zoom-chat-send').addEventListener('click', sendZoomChat);
+    document.getElementById('zoom-chat-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        sendZoomChat();
+      }
+    });
+
+    // Share Screen Button
+    document.getElementById('zoom-btn-share').addEventListener('click', () => {
+      if (state.activeShareFileId) {
+        stopScreenShare();
+      } else if (state.files.length === 1) {
+        startSharingFile(state.files[0].id);
+      } else {
+        renderSharePickerGrid();
+        document.getElementById('zoom-share-modal').classList.remove('hidden');
+      }
+    });
+    document.getElementById('btn-close-share-modal').addEventListener('click', () => {
+      document.getElementById('zoom-share-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-cancel-share-modal').addEventListener('click', () => {
+      document.getElementById('zoom-share-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-upload-in-stage').addEventListener('click', () => {
+      document.getElementById('input-stage-files').click();
+    });
+    document.getElementById('input-stage-files').addEventListener('change', async e => {
+      await handleUploadedFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    // Reactions
+    document.getElementById('zoom-btn-reactions').addEventListener('click', () => {
+      document.getElementById('zoom-reactions-popover').classList.toggle('hidden');
+    });
+    document.querySelectorAll('#zoom-reactions-popover button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        spawnReactionEmoji(btn.dataset.emoji);
+        document.getElementById('zoom-reactions-popover').classList.add('hidden');
+      });
+    });
+
+    // Recording Buttons (Synced between Director Panel & Zoom Bar)
+    document.getElementById('dir-btn-rec-start').addEventListener('click', promptStartRecording);
+    document.getElementById('zoom-btn-record').addEventListener('click', promptStartRecording);
+    document.getElementById('dir-btn-rec-pause').addEventListener('click', togglePauseRecording);
+    document.getElementById('dir-btn-rec-stop').addEventListener('click', stopRecordingAndReview);
+    document.getElementById('zoom-btn-end').addEventListener('click', exitMeetingStudio);
+
+    // Pre-Capture Modal
+    document.getElementById('btn-precapture-close').addEventListener('click', () => {
+      document.getElementById('modal-precapture').classList.add('hidden');
+    });
+    document.getElementById('btn-precapture-cancel').addEventListener('click', () => {
+      document.getElementById('modal-precapture').classList.add('hidden');
+    });
+    document.getElementById('btn-precapture-go').addEventListener('click', beginCaptureSequence);
+
+    // Missing System Audio Warning Modal
+    document.getElementById('btn-sysaudio-continue').addEventListener('click', async () => {
+      document.getElementById('modal-no-sysaudio').classList.add('hidden');
+      await finalizeAndStartMediaRecorder();
+    });
+    document.getElementById('btn-sysaudio-retry').addEventListener('click', () => {
+      document.getElementById('modal-no-sysaudio').classList.add('hidden');
+      if (recEngine.displayStream) {
+        recEngine.displayStream.getTracks().forEach(t => t.stop());
+        recEngine.displayStream = null;
+      }
+      beginCaptureSequence();
+    });
+
+    // Post-Recording Replay Modal
+    document.getElementById('btn-replay-save').addEventListener('click', () => {
+      if (!recEngine.lastBlobUrl) return;
+      const filename = document.getElementById('replay-filename').value.trim() || buildExportFilename(recEngine.extension);
+      const a = document.createElement('a');
+      a.href = recEngine.lastBlobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      recEngine.lastSaved = true;
+      showToast(`Saved "${filename}"`, 'success');
+    });
+
+    document.getElementById('btn-replay-discard').addEventListener('click', () => {
+      if (!recEngine.lastSaved) {
+        const ok = window.confirm('You have not downloaded this recording yet. Discard and return to the studio for another take?');
+        if (!ok) return;
+      }
+      const videoEl = document.getElementById('replay-video');
+      videoEl.pause();
+      videoEl.removeAttribute('src');
+      videoEl.load();
+      if (recEngine.lastBlobUrl) {
+        URL.revokeObjectURL(recEngine.lastBlobUrl);
+        recEngine.lastBlobUrl = null;
+      }
+      recEngine.chunks = [];
+      recEngine.totalBytes = 0;
+      recEngine.elapsedSeconds = 0;
+      document.getElementById('dir-rec-timer').textContent = '00:00';
+      document.getElementById('zoom-rec-timer').textContent = '00:00';
+      document.getElementById('dir-rec-size').textContent = '0.0 MB';
+      document.getElementById('modal-replay').classList.add('hidden');
+      showToast('Ready for your next take.', 'info');
+    });
+
+    // Global Keyboard Shortcuts (Studio Mode Only, Ignored in Inputs)
+    window.addEventListener('keydown', e => {
+      if (state.studio.view !== 'studio') return;
+      const tag = (document.activeElement?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || document.activeElement?.isContentEditable) {
+        return;
+      }
+      if (!document.getElementById('modal-replay').classList.contains('hidden')) return;
+      if (!document.getElementById('modal-precapture').classList.contains('hidden')) return;
+
+      if (e.code === 'Space' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        triggerNextTurn();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        triggerPrevTurn();
+      } else if (e.key === 'Escape') {
+        if (ttsEngine.isSpeaking) {
+          e.preventDefault();
+          stopAllTTS();
+          showToast('AI speech silenced.', 'info');
+        }
+      }
+    });
+
+    // Close popovers on outside click
+    document.addEventListener('click', e => {
+      const infoPop = document.getElementById('zoom-info-popover');
+      if (!infoPop.classList.contains('hidden')) {
+        if (!infoPop.contains(e.target) && !e.target.closest('#zoom-btn-info') && !e.target.closest('#zoom-btn-security')) {
+          infoPop.classList.add('hidden');
+        }
+      }
+      const reactPop = document.getElementById('zoom-reactions-popover');
+      if (!reactPop.classList.contains('hidden')) {
+        if (!reactPop.contains(e.target) && !e.target.closest('#zoom-btn-reactions')) {
+          reactPop.classList.add('hidden');
+        }
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.studio.view === 'studio') resizeZoomStageTo16x9();
+    });
+
+    window.addEventListener('beforeunload', () => {
+      stopAllTTS();
+    });
+  }
+
+  function stepPdfPage(delta) {
+    const file = state.files.find(f => f.id === state.activeShareFileId);
+    if (!file || file.type !== 'pdf') return;
+    const next = Math.max(1, Math.min(file.numPages, state.docViewer.pdfPage + delta));
+    if (next !== state.docViewer.pdfPage) {
+      state.docViewer.pdfPage = next;
+      renderActiveDocument();
+    }
+  }
+
+  /* ==========================================================================
+     14. BOOTSTRAP
+     ========================================================================== */
+  function init() {
+    loadFromStorage();
+    syncLobbyInputs();
+    parseTranscript();
+    loadVoices();
+    renderParticipantCards();
+    renderLobbyFileList();
+    wireAllEvents();
+    initDevicesAndStreams();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
