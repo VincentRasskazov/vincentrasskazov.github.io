@@ -70,6 +70,7 @@
     }
 
     input[type="text"],
+    input[type="url"],
     input[type="number"],
     select,
     textarea {
@@ -83,6 +84,7 @@
     }
 
     input[type="text"]:focus,
+    input[type="url"]:focus,
     select:focus,
     textarea:focus {
       border-color: var(--accent);
@@ -164,6 +166,42 @@
     }
     .btn-danger-ghost:hover:not(:disabled) {
       background: rgba(224, 40, 40, 0.14);
+    }
+
+    /* Status Pill */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 5px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      flex-shrink: 0;
+    }
+    .status-pill.online {
+      color: var(--text-primary);
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+    .status-pill.online .status-dot {
+      background: var(--green);
+    }
+    .status-pill.offline {
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .status-pill.offline .status-dot {
+      background: var(--amber);
     }
 
     /* ================================================================
@@ -629,11 +667,11 @@
       padding: 24px 32px 48px;
     }
     .centered-container {
-      max-width: 1060px;
+      max-width: 1080px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: 20px;
     }
 
     .panel-card {
@@ -651,6 +689,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      flex-wrap: wrap;
     }
     .panel-title {
       font-size: 14px;
@@ -661,6 +700,13 @@
       font-size: 12px;
       color: var(--text-muted);
       margin-top: 2px;
+    }
+
+    .engine-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1.1fr auto;
+      gap: 12px;
+      align-items: end;
     }
 
     .form-grid-3 {
@@ -691,7 +737,7 @@
     }
     .cast-table-head {
       display: grid;
-      grid-template-columns: 54px 1fr 1.4fr 1.3fr 84px 84px 40px 66px;
+      grid-template-columns: 54px 1fr 1.4fr 1.45fr 80px 80px 40px 66px;
       gap: 10px;
       padding: 0 6px 4px;
       font-size: 11px;
@@ -702,7 +748,7 @@
     }
     .cast-row {
       display: grid;
-      grid-template-columns: 54px 1fr 1.4fr 1.3fr 84px 84px 40px 66px;
+      grid-template-columns: 54px 1fr 1.4fr 1.45fr 80px 80px 40px 66px;
       gap: 10px;
       align-items: center;
       padding: 8px 6px;
@@ -711,7 +757,7 @@
       border-radius: var(--radius-md);
     }
     .cast-row.human-row {
-      grid-template-columns: 54px 1fr 1.4fr 1.3fr 40px;
+      grid-template-columns: 54px 1fr 1.4fr 1.45fr 40px;
     }
     .cast-code-badge {
       font-family: var(--mono);
@@ -794,6 +840,9 @@
       width: 0%;
       background: var(--green);
       transition: width 0.06s linear;
+    }
+    .vu-bar-fill.ai-vu {
+      background: var(--accent);
     }
 
     .frame-controls {
@@ -882,11 +931,11 @@
     }
     #view-studio.layout-top #director-panel {
       width: 100%;
-      height: 220px;
+      height: 224px;
       border-bottom: 1px solid var(--border-strong);
     }
     #view-studio.layout-side #director-panel {
-      width: 390px;
+      width: 400px;
       height: 100%;
       border-left: 1px solid var(--border-strong);
     }
@@ -919,7 +968,7 @@
       border: 1px solid var(--border);
       border-radius: 5px;
       color: var(--text-primary);
-      max-width: 175px;
+      max-width: 190px;
     }
 
     .rec-btn {
@@ -959,7 +1008,7 @@
       top: 48px;
       right: 12px;
       width: 300px;
-      max-height: 340px;
+      max-height: 360px;
       overflow-y: auto;
       background: var(--bg-elevated);
       border: 1px solid var(--border-strong);
@@ -1102,16 +1151,22 @@
       letter-spacing: -0.005em;
     }
 
-    .tts-word {
+    .word {
       border-radius: 3px;
-      padding: 0 1px;
+      padding: 0 2px;
       transition: background 0.08s ease, color 0.08s ease;
     }
-    .tts-word.spoken {
+    .word.clickable {
+      cursor: pointer;
+    }
+    .word.clickable:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+    .word.spoken {
       color: var(--text-muted);
     }
-    .tts-word.active {
-      background: rgba(14, 113, 235, 0.38);
+    .word.active {
+      background: rgba(14, 113, 235, 0.42);
       color: #fff;
     }
 
@@ -1220,7 +1275,7 @@
       max-width: 100%;
       max-height: 100%;
       aspect-ratio: 16 / 9;
-      background: #111113;
+      background: #1a1a1a;
       border-radius: 6px;
       overflow: hidden;
       display: flex;
@@ -1246,7 +1301,7 @@
     .zoom-top-left, .zoom-top-right {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       pointer-events: auto;
     }
 
@@ -1254,7 +1309,7 @@
       height: 24px;
       padding: 0 8px;
       border-radius: 5px;
-      background: rgba(20, 20, 22, 0.82);
+      background: rgba(20, 20, 22, 0.84);
       border: 1px solid rgba(255, 255, 255, 0.08);
       font-size: 11.5px;
       color: #e4e4e7;
@@ -1269,6 +1324,11 @@
       height: 8px;
       border-radius: 50%;
       background: var(--red);
+      animation: recDotBlink 1.2s infinite;
+    }
+    @keyframes recDotBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
     }
 
     /* Zoom Main Area (Gallery + optional Share + optional Chat) */
@@ -1302,7 +1362,7 @@
       min-height: 0;
       display: flex;
       flex-direction: column;
-      background: #141416;
+      background: #1a1a1a;
       padding: 38px 12px 10px;
       position: relative;
     }
@@ -1343,7 +1403,7 @@
     .share-viewport {
       flex: 1;
       min-height: 0;
-      background: #1d1d20;
+      background: #222225;
       border-radius: 6px;
       border: 1px solid rgba(255, 255, 255, 0.06);
       overflow: hidden;
@@ -1396,9 +1456,10 @@
       font-size: 11.5px;
     }
 
-    /* Filmstrip when sharing */
+    /* Filmstrip when sharing (~20% width) */
     #zoom-stage.sharing #zoom-gallery {
-      flex: 0 0 210px;
+      flex: 0 0 20%;
+      min-width: 170px;
       grid-template-columns: 1fr !important;
       padding: 38px 10px 10px 0;
       gap: 6px;
@@ -1407,8 +1468,8 @@
     /* Participant Tile */
     .zoom-tile {
       position: relative;
-      background: #1b1b1e;
-      border-radius: 7px;
+      background: #232326;
+      border-radius: 8px;
       overflow: hidden;
       display: flex;
       align-items: center;
@@ -1781,7 +1842,7 @@
     }
     .toast {
       pointer-events: auto;
-      max-width: 420px;
+      max-width: 440px;
       background: var(--bg-elevated);
       border: 1px solid var(--border-strong);
       border-left: 3px solid var(--accent);
@@ -1893,7 +1954,7 @@
           <div class="editor-toolbar">
             <div class="editor-toolbar-left">
               <span class="editor-hint">
-                Directives: <code>@unit</code> <code>@title</code> <code>@human</code> <code>@A Name | Role</code> <code>@check</code> <code>@pronounce</code> &middot; Cues: <code>[SLIDE 2]</code> <code>[CHAT A: hi]</code>
+                Directives: <code>@unit</code> <code>@title</code> <code>@human</code> <code>@B Name | Role | voice:Natasha</code> <code>@check</code> <code>@pronounce</code>
               </span>
             </div>
             <button id="btn-copy-prompt" class="btn btn-secondary btn-sm" type="button">
@@ -1910,7 +1971,7 @@
             <div class="preflight-row">
               <div id="pf-cam" class="preflight-chip"><span class="pf-dot"></span>Cam</div>
               <div id="pf-mic" class="preflight-chip"><span class="pf-dot"></span>Mic</div>
-              <div id="pf-voices" class="preflight-chip"><span class="pf-dot"></span>Voices</div>
+              <div id="pf-voices" class="preflight-chip"><span class="pf-dot"></span>TTS</div>
               <div id="pf-disc" class="preflight-chip"><span class="pf-dot"></span>Disc</div>
             </div>
           </div>
@@ -1952,6 +2013,46 @@
       <section id="tab-cast" class="tab-pane">
         <div class="centered-scroll">
           <div class="centered-container">
+            <!-- VOICE ENGINE (LOCAL EDGE-TTS BRIDGE) -->
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">Voice Engine</div>
+                  <div class="panel-subtitle">Connect to your local Python Edge-TTS bridge for recordable digital MP3 mixing + exact word boundaries.</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span id="tab2-bridge-pill" class="status-pill offline"><span class="status-dot"></span><span>Checking bridge...</span></span>
+                  <span id="tab2-cache-badge" class="status-pill">AI Audio: 0/0</span>
+                  <button id="btn-tab2-pregen" class="btn btn-primary btn-sm" type="button">Pre-Generate AI Lines</button>
+                </div>
+              </div>
+              <div class="engine-grid">
+                <div class="field">
+                  <label for="select-voice-engine">Engine Mode</label>
+                  <select id="select-voice-engine">
+                    <option value="bridge">Local Edge-TTS Bridge (Recordable)</option>
+                    <option value="browser">Browser SpeechSynthesis (Preview Only)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="input-bridge-url">Local Bridge URL</label>
+                  <input id="input-bridge-url" type="url" value="http://127.0.0.1:8765" placeholder="http://127.0.0.1:8765" />
+                </div>
+                <button id="btn-bridge-reconnect" class="btn btn-secondary" type="button">Reconnect</button>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <div class="panel-title">Cast &amp; Neural Voices</div>
+                  <div class="panel-subtitle">Adult Australian neural voices (Natasha, William, Freya, Darren) are prioritised automatically.</div>
+                </div>
+                <button id="btn-auto-voices" class="btn btn-secondary btn-sm" type="button">Auto-Assign Adult AU Voices</button>
+              </div>
+              <div id="cast-table-container" class="cast-table"></div>
+            </div>
+
             <div class="panel-card">
               <div class="panel-header">
                 <div>
@@ -1978,17 +2079,6 @@
                 <textarea id="meta-disclosure" rows="2" placeholder="Optional assessment/recording disclosure statement..."></textarea>
               </div>
             </div>
-
-            <div class="panel-card">
-              <div class="panel-header">
-                <div>
-                  <div class="panel-title">Cast &amp; Neural Voices</div>
-                  <div class="panel-subtitle">Australian &amp; Natural adult voices are prioritised automatically.</div>
-                </div>
-                <button id="btn-auto-voices" class="btn btn-secondary btn-sm" type="button">Auto-Assign Adult Voices</button>
-              </div>
-              <div id="cast-table-container" class="cast-table"></div>
-            </div>
           </div>
         </div>
       </section>
@@ -2002,7 +2092,7 @@
                 <div class="panel-header">
                   <div>
                     <div class="panel-title">Camera &amp; Framing</div>
-                    <div class="panel-subtitle">Adjust digital zoom and vertical pan; mirrored automatically.</div>
+                    <div class="panel-subtitle">Built-in laptop mic uses echo cancellation + noise suppression automatically.</div>
                   </div>
                   <button id="btn-refresh-devices" class="btn btn-secondary btn-sm" type="button">Refresh Devices</button>
                 </div>
@@ -2098,9 +2188,9 @@
           </button>
 
           <select id="select-capture-mode" class="capture-select" title="Select recording capture mode">
-            <option value="tab">This Tab (Recommended)</option>
-            <option value="screen">Entire Screen (System Audio)</option>
-            <option value="canvas">Direct Canvas (Mic Only)</option>
+            <option value="canvas">Direct Canvas (Zero Popup — Rec.)</option>
+            <option value="tab">This Tab (Full HTML / Chat)</option>
+            <option value="screen">Entire Screen</option>
           </select>
 
           <button id="btn-record" class="rec-btn" type="button">
@@ -2110,6 +2200,11 @@
 
           <button id="btn-rehearse" class="btn btn-secondary btn-sm" type="button" title="Dry-run AI turns & cues without recording">Rehearse</button>
           <button id="btn-quick-reset" class="btn btn-ghost btn-sm" type="button" title="Reset turn, timer, chat, and screen share for a fresh take">Reset</button>
+
+          <span id="studio-bridge-pill" class="status-pill offline" title="Voice engine status"><span class="status-dot"></span><span>Bridge</span></span>
+          <button id="btn-studio-pregen" class="btn btn-secondary btn-sm" type="button" title="Pre-generate and cache all AI lines from local bridge">
+            <span id="studio-cache-label">AI Audio: 0/0</span>
+          </button>
 
           <span id="dir-f11-hint" class="dir-hint-pill hidden">Press F11 for cleanest fullscreen crop</span>
           <span id="dir-stop-hint" class="dir-hint-pill hidden">Shift+S to stop</span>
@@ -2140,22 +2235,20 @@
       </div>
 
       <div id="pop-mixer" class="dir-popover hidden">
-        <div class="dir-popover-title">Audio Mixer &amp; TTS <button class="btn btn-ghost btn-sm" onclick="closeAllPopovers()">&times;</button></div>
+        <div class="dir-popover-title">Digital Audio Mixer <button class="btn btn-ghost btn-sm" onclick="closeAllPopovers()">&times;</button></div>
         <div class="field">
-          <label>Mic Gain (<span id="mix-mic-val">100%</span>)</label>
+          <label>Mic Level (<span id="mix-mic-val">100%</span>)</label>
           <input id="mix-mic-gain" type="range" min="0" max="2" step="0.05" value="1" />
+          <div class="vu-bar-wrap"><div id="studio-vu-fill" class="vu-bar-fill"></div></div>
         </div>
         <div class="field">
-          <label>Tab / System Audio Gain (<span id="mix-sys-val">100%</span>)</label>
-          <input id="mix-sys-gain" type="range" min="0" max="2" step="0.05" value="1" />
+          <label>AI Coworker Audio (<span id="mix-ai-val">100%</span>)</label>
+          <input id="mix-ai-gain" type="range" min="0" max="2" step="0.05" value="1" />
+          <div class="vu-bar-wrap"><div id="studio-ai-vu-fill" class="vu-bar-fill ai-vu"></div></div>
         </div>
         <div class="field">
           <label>Global TTS Speed (<span id="mix-rate-val">1.00x</span>)</label>
           <input id="mix-tts-rate" type="range" min="0.8" max="1.3" step="0.05" value="1" />
-        </div>
-        <div class="field">
-          <label>Live Mic Input</label>
-          <div class="vu-bar-wrap"><div id="studio-vu-fill" class="vu-bar-fill"></div></div>
         </div>
       </div>
 
@@ -2191,10 +2284,10 @@
             <button id="btn-prev-turn" class="btn btn-secondary btn-sm" type="button">&larr; Prev</button>
             <button id="btn-next-turn" class="btn btn-primary btn-sm" type="button">Next (Space) &rarr;</button>
             <button id="btn-replay-turn" class="btn btn-ghost btn-sm" type="button">Replay AI</button>
-            <button id="btn-silence-ai" class="btn btn-ghost btn-sm" type="button">Silence (Esc)</button>
+            <button id="btn-silence-ai" class="btn btn-ghost btn-sm" type="button">Stop AI (Esc)</button>
             <button id="btn-drop-marker" class="btn btn-ghost btn-sm" type="button" title="Drop review timestamp marker (M)">Marker (M)</button>
           </div>
-          <div id="prompter-status-text" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Ready</div>
+          <div id="prompter-status-text" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Click any AI word to jump &middot; Ready</div>
         </div>
       </div>
     </section>
@@ -2206,6 +2299,9 @@
           <div class="zoom-top-left">
             <div class="zoom-pill" title="Encrypted">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="#22c55e" stroke="#22c55e" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10" fill="none" stroke="#111" stroke-width="2.2"></polyline></svg>
+            </div>
+            <div class="zoom-pill" title="Meeting Info" style="padding:0 6px;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
             </div>
             <div id="zoom-rec-badge" class="zoom-pill hidden">
               <span class="zoom-rec-dot"></span>
@@ -2269,7 +2365,7 @@
 
         <!-- Share Picker Popover -->
         <div id="share-picker-popover" class="hidden">
-          <div class="dir-popover-title">Share a Uploaded Document <button class="btn btn-ghost btn-sm" onclick="toggleSharePicker(false)">&times;</button></div>
+          <div class="dir-popover-title">Share an Uploaded Document <button class="btn btn-ghost btn-sm" onclick="toggleSharePicker(false)">&times;</button></div>
           <div id="share-picker-list" style="display:flex; flex-direction:column; gap:5px;"></div>
         </div>
 
@@ -2277,7 +2373,7 @@
         <div class="zoom-bottom-bar">
           <div class="zoom-ctrl-group">
             <button id="btn-zoom-mute" class="zoom-ctrl-btn" type="button">
-              <svg id="icon-zoom-mic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
               <span id="label-zoom-mute">Mute</span>
             </button>
             <button id="btn-zoom-video" class="zoom-ctrl-btn" type="button">
@@ -2401,6 +2497,22 @@
       'BATNA': 'batna'
     };
 
+    const PREFERRED_AU_BRIDGE_VOICES = [
+      'en-AU-NatashaNeural',
+      'en-AU-WilliamNeural',
+      'en-AU-FreyaNeural',
+      'en-AU-DarrenNeural',
+      'en-AU-AnnetteNeural',
+      'en-AU-KenNeural',
+      'en-AU-CarlyNeural',
+      'en-AU-DuncanNeural',
+      'en-AU-ElsieNeural',
+      'en-AU-KimNeural',
+      'en-AU-NeilNeural',
+      'en-AU-TimNeural',
+      'en-AU-TinaNeural'
+    ];
+
     const MIME_CANDIDATES = [
       'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
       'video/mp4;codecs=avc1,mp4a',
@@ -2424,19 +2536,19 @@
 @check Summarise agreed action items, owners, and deadlines
 @pronounce KPIs = K P eyes
 @pronounce SLA = S L A
-@A Claire Chen | Account Director | rate:1.02 | pitch:1.0 | #059669
-@B David Patel | Supply Chain Lead | rate:0.98 | pitch:0.95 | #7c3aed
+@B Claire Chen | Account Director | voice:Natasha | rate:1.02 | pitch:1.0 | #059669
+@C David Patel | Supply Chain Lead | voice:William | rate:0.98 | pitch:0.96 | #7c3aed
 
 YOU: Good morning Claire and David, thanks for jumping on today to review our Q3 supplier agreement and SLA targets. [REACT 👋]
-A: Morning Alex, great to see you both. I've reviewed the updated volume forecast and we're keen to lock in a workable arrangement for Q3.
-B: Thanks Alex. From the operations side, our main focus today is tightening on-time delivery KPIs and clarifying turnaround windows for urgent orders. [CHAT B: Shared Q2 delivery metrics summary in our notes]
+B: Morning Alex, great to see you both. I've reviewed the updated volume forecast and we're keen to lock in a workable arrangement for Q3.
+C: Thanks Alex. From the operations side, our main focus today is tightening on-time delivery KPIs and clarifying turnaround windows for urgent orders. [CHAT C: Shared Q2 delivery metrics summary in our notes]
 YOU: That aligns closely with our priorities. We're proposing a 98 percent on-time benchmark with a 48-hour dispatch window, in exchange for committing to a 15 percent volume uplift.
-A: A 15 percent uplift definitely gives us room to move on unit pricing. If we lock that commitment in for two quarters, we can reduce the base rate by 4 percent. [PAUSE 1s]
+B: A 15 percent uplift definitely gives us room to move on unit pricing. If we lock that commitment in for two quarters, we can reduce the base rate by 4 percent. [PAUSE 1s]
 YOU: That's a constructive starting point, Claire. David, if we approve the 48-hour SLA on core SKUs, does your warehouse team have the buffer to absorb peak weeks?
-B: Yes, provided we receive rolling 14-day forecasts every Monday. That lets us allocate stock ahead of time without paying rush freight. [REACT 👍]
+C: Yes, provided we receive rolling 14-day forecasts every Monday. That lets us allocate stock ahead of time without paying rush freight. [REACT 👍]
 YOU: Agreed. So to summarise our action items: I will send the updated 14-day forecast template by Friday, Claire will issue the revised 4 percent discount addendum by Tuesday, and David will confirm the 98 percent KPI reporting dashboard by next Wednesday.
-A: Sounds clear and fair to me. I'll get that addendum over to you Tuesday morning. Thanks Alex!
-B: All set on my end too. Thanks everyone, speak soon.`;
+B: Sounds clear and fair to me. I'll get that addendum over to you Tuesday morning. Thanks Alex!
+C: All set on my end too. Thanks everyone, speak soon.`;
 
     const BLANK_STARTER_SCRIPT = `@unit UNIT000
 @title New_Roleplay_Meeting
@@ -2445,10 +2557,10 @@ B: All set on my end too. Thanks everyone, speak soon.`;
 @disclosure This roleplay meeting is being recorded for assessment purposes.
 @check State meeting purpose and confirm agenda
 @check Confirm agreed actions, owners, and due dates
-@A Sarah Jenkins | Senior Consultant | rate:1.0 | pitch:1.0 | #059669
+@B Sarah Jenkins | Senior Consultant | voice:Natasha | rate:1.0 | pitch:1.0 | #059669
 
 YOU: Hi Sarah, thanks for making time to meet today.
-A: Thanks for setting this up! Ready whenever you are to walk through the key points.
+B: Thanks for setting this up! Ready whenever you are to walk through the key points.
 YOU: Let's review our main objectives and agree on next steps before we wrap up.`;
 
     const FORMAT_PROMPT_TEMPLATE = `Write a realistic workplace Zoom roleplay script using this exact format so I can paste it straight into Zoom Roleplay Studio:
@@ -2461,10 +2573,10 @@ YOU: Let's review our main objectives and agree on next steps before we wrap up.
 @check <Rubric criterion 1>
 @check <Rubric criterion 2>
 @pronounce <Acronym> = <Spoken form>
-@A <AI Coworker 1 Name> | <Role> | rate:1.0 | pitch:1.0 | #059669
-@B <AI Coworker 2 Name> | <Role> | rate:0.98 | pitch:0.95 | #7c3aed
+@B <AI Coworker 1 Name> | <Role> | voice:Natasha | rate:1.0 | pitch:1.0 | #059669
+@C <AI Coworker 2 Name> | <Role> | voice:William | rate:0.98 | pitch:1.0 | #7c3aed
 
-Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optional inline cues at the end of a line: [SLIDE 2], [SHARE: filename.pdf], [STOP SHARE], [PAUSE 1.5s], [CHAT A: short message], [REACT 👍].`;
+Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optional inline cues at the end of a line: [SLIDE 2], [SHARE: filename.pdf], [STOP SHARE], [PAUSE 1.5s], [CHAT B: short message], [REACT 👍].`;
 
     /* ================================================================
        APPLICATION STATE & MULTI-UNIT LIBRARY
@@ -2472,7 +2584,9 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
     let library = {
       activeProjectId: null,
       globalPrefs: {
-        captureMode: 'tab',
+        voiceEngine: 'bridge', // 'bridge' | 'browser'
+        bridgeUrl: 'http://127.0.0.1:8765',
+        captureMode: 'canvas', // Default: Direct Canvas (Zero Popup — Recommended)
         quality: '720p',
         layout: 'top',
         camZoom: 1.0,
@@ -2480,7 +2594,7 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
         selectedCamId: '',
         selectedMicId: '',
         micGain: 1.0,
-        sysGain: 1.0,
+        aiGain: 1.0,
         ttsRateMult: 1.0
       },
       projects: []
@@ -2490,7 +2604,7 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       rawScript: SAMPLE_SCRIPT,
       meta: { unit: '', title: '', meeting: '', disclosure: '' },
       human: { id: 'YOU', name: 'Alex Morgan', role: 'Operations Manager', color: '#0E71EB' },
-      speakers: {}, // { A: { id, name, role, voiceURI, rate, pitch, color } }
+      speakers: {}, // { B: { id, name, role, voiceURI, voiceHint, rate, pitch, color } }
       checks: [],
       checkDone: {},
       pronounce: {},
@@ -2498,18 +2612,31 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       cues: []
     };
 
-    // Runtime media & studio state (kept alive across takes!)
+    // Bridge & Voices state
+    let bridgeOnline = false;
+    let bridgeVoices = []; // [{ id, name, locale, gender }]
+    let browserVoices = [];
+    const ttsAudioCache = new Map(); // key -> { buffer: AudioBuffer, boundaries: [] }
+    let isPreGenerating = false;
+
+    // Persistent Master Web Audio Engine (Single AudioContext for Mic + Bridge AI Mixing)
+    let studioAudioCtx = null;
+    let recordAudioDest = null;
+    let micSourceNode = null;
+    let micGainNode = null;
+    let micAnalyser = null;
+    let aiMasterGain = null;
+    let aiAnalyser = null;
+    let vuAnimRaf = null;
+
+    // Active hardware streams (kept alive across takes!)
     let sharedMicStream = null;
     let localCamStream = null;
-    let monitorAudioCtx = null;
-    let monitorAnalyser = null;
-    let monitorVuRaf = null;
-    let availableVoices = [];
 
     // Studio runtime state
-    let uploadedDocs = []; // { id, name, type:'pdf'|'docx'|'image', pdfDoc?, pageCount?, html?, imgEl?, dataUrl? }
+    let uploadedDocs = []; // { id, name, type:'pdf'|'docx'|'image', pdfDoc?, pageCount?, html?, plainBlocks?, imgEl?, dataUrl? }
     let activeShare = null; // { doc, page: 1 }
-    let currentTurnIndex = -1; // -1 = not started, 0 = disclosure (if exists) or first dialogue
+    let currentTurnIndex = -1;
     let prompterMode = 'focus'; // 'focus' | 'full'
     let isMicMuted = false;
     let isCamOff = false;
@@ -2519,21 +2646,25 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
     let meetingStartTime = null;
     let meetingTimerInt = null;
     let reviewMarkers = [];
+    let floatingReactions = []; // { emoji, xFrac, startMs }
 
-    // TTS & Rehearsal state
+    // Playback & Highlighting state
     let activeSpeakingSpeakerId = null;
+    let activeAudioSource = null;
+    let activeHighlightRaf = null;
     let ttsFallbackTimer = null;
     let ttsSpeakGen = 0;
     let isRehearsing = false;
     let rehearsalTimer = null;
-    let speakerMicState = {}; // { A: 'muted'|'unmuted'|'speaking' }
+    let speakerMicState = {}; // { B: 'muted'|'unmuted'|'speaking' }
 
     // Recording state
     let isRecording = false;
     let isCountdownActive = false;
     let countdownTimer = null;
     let displayStream = null;
-    let recAudioCtx = null;
+    let tempSysSourceNode = null;
+    let tempSysGainNode = null;
     let mediaRecorder = null;
     let recordedChunks = [];
     let recCanvas = null;
@@ -2543,7 +2674,7 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
     let recStartTime = 0;
     let lastRecordingBlob = null;
     let lastRecordingUrl = null;
-    let lastRecordingMeta = { durationSec: 0, mime: '', mode: 'tab' };
+    let lastRecordingMeta = { durationSec: 0, mime: '', mode: 'canvas' };
 
     /* ================================================================
        UTILITIES & TOASTS
@@ -2604,15 +2735,139 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       return 'Untitled Roleplay';
     }
 
-    /* ================================================================
-       VOICE RANKING (ADULT EN-AU / NATURAL PRIORITY)
-    ================================================================ */
-    const CHILD_NOVELTY_RE = /(child|kid|junior|ana\b|maisie|eloise|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|novelty)/i;
+    function getBridgeBaseUrl() {
+      return (library.globalPrefs.bridgeUrl || 'http://127.0.0.1:8765').trim().replace(/\/+$/, '');
+    }
 
-    function scoreVoice(v) {
+    function isUsingBridge() {
+      return (library.globalPrefs.voiceEngine || 'bridge') === 'bridge';
+    }
+
+    /* ================================================================
+       PERSISTENT MASTER AUDIO CONTEXT (MIC + EDGE-TTS DIGITAL MIXER)
+    ================================================================ */
+    async function ensureStudioAudioCtx() {
+      if (!studioAudioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        studioAudioCtx = new AC();
+        recordAudioDest = studioAudioCtx.createMediaStreamDestination();
+
+        // Keepalive near-silent oscillator so MediaRecorder always receives continuous audio frames
+        const osc = studioAudioCtx.createOscillator();
+        const oscGain = studioAudioCtx.createGain();
+        oscGain.gain.value = 0.00001;
+        osc.connect(oscGain).connect(recordAudioDest);
+        osc.start();
+
+        // AI Master Gain -> AI Analyser -> BOTH speakers (destination) AND recording stream (recordAudioDest)
+        aiMasterGain = studioAudioCtx.createGain();
+        aiMasterGain.gain.value = library.globalPrefs.aiGain ?? 1.0;
+        aiAnalyser = studioAudioCtx.createAnalyser();
+        aiAnalyser.fftSize = 256;
+        aiMasterGain.connect(aiAnalyser);
+        aiAnalyser.connect(studioAudioCtx.destination);
+        aiAnalyser.connect(recordAudioDest);
+
+        // Mic Gain -> Mic Analyser -> recordAudioDest ONLY (NEVER to destination, zero feedback)
+        micGainNode = studioAudioCtx.createGain();
+        micGainNode.gain.value = isMicMuted ? 0 : (library.globalPrefs.micGain ?? 1.0);
+        micAnalyser = studioAudioCtx.createAnalyser();
+        micAnalyser.fftSize = 256;
+        micGainNode.connect(micAnalyser);
+        micAnalyser.connect(recordAudioDest);
+
+        startMasterVuLoop();
+      }
+      if (studioAudioCtx.state === 'suspended') {
+        try { await studioAudioCtx.resume(); } catch (_) {}
+      }
+      return studioAudioCtx;
+    }
+
+    function connectMicToStudioGraph(stream) {
+      if (!studioAudioCtx || !stream) return;
+      if (micSourceNode) {
+        try { micSourceNode.disconnect(); } catch (_) {}
+        micSourceNode = null;
+      }
+      if (stream.getAudioTracks().some(t => t.readyState === 'live')) {
+        micSourceNode = studioAudioCtx.createMediaStreamSource(stream);
+        micSourceNode.connect(micGainNode);
+      }
+    }
+
+    function startMasterVuLoop() {
+      if (vuAnimRaf) cancelAnimationFrame(vuAnimRaf);
+      const micData = new Uint8Array(micAnalyser.frequencyBinCount);
+      const aiData = new Uint8Array(aiAnalyser.frequencyBinCount);
+
+      const tick = () => {
+        if (micAnalyser) {
+          micAnalyser.getByteFrequencyData(micData);
+          let sum = 0;
+          for (let i = 0; i < micData.length; i++) sum += micData[i];
+          const avg = sum / micData.length;
+          const pct = Math.min(100, Math.round((avg / 90) * 100));
+
+          const lobbyBar = $('lobby-vu-fill');
+          const studioBar = $('studio-vu-fill');
+          if (lobbyBar) lobbyBar.style.width = pct + '%';
+          if (studioBar) studioBar.style.width = pct + '%';
+
+          const humanTile = document.querySelector('.zoom-tile[data-id="YOU"]');
+          const humanMicIcon = humanTile ? humanTile.querySelector('.tile-mic-icon') : null;
+          const speakingNow = !isMicMuted && pct > 12;
+          if (humanTile) humanTile.classList.toggle('speaking', speakingNow);
+          if (humanMicIcon) {
+            if (isMicMuted) {
+              humanMicIcon.className = 'tile-mic-icon muted';
+              humanMicIcon.innerHTML = svgMicOff();
+            } else if (speakingNow) {
+              humanMicIcon.className = 'tile-mic-icon speaking';
+              humanMicIcon.innerHTML = svgMicOn();
+            } else {
+              humanMicIcon.className = 'tile-mic-icon hidden-mic';
+            }
+          }
+        }
+
+        if (aiAnalyser) {
+          aiAnalyser.getByteFrequencyData(aiData);
+          let sum = 0;
+          for (let i = 0; i < aiData.length; i++) sum += aiData[i];
+          const pct = Math.min(100, Math.round((sum / aiData.length / 85) * 100));
+          const aiBar = $('studio-ai-vu-fill');
+          if (aiBar) aiBar.style.width = pct + '%';
+        }
+
+        vuAnimRaf = requestAnimationFrame(tick);
+      };
+      tick();
+    }
+
+    /* ================================================================
+       LOCAL EDGE-TTS BRIDGE CLIENT + STRICT AU ADULT VOICE PRIORITY
+    ================================================================ */
+    const CHILD_NOVELTY_RE = /(child|kid|junior|\bana\b|ananeural|\bmaisie\b|maisieneural|eloise|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|novelty)/i;
+
+    function scoreBridgeVoice(v) {
+      const id = v.id || '';
+      const loc = (v.locale || '').toLowerCase();
+      if (CHILD_NOVELTY_RE.test(id) || CHILD_NOVELTY_RE.test(v.name || '')) return 5;
+      const prefIdx = PREFERRED_AU_BRIDGE_VOICES.indexOf(id);
+      if (prefIdx >= 0) return 200 - prefIdx;
+      if (loc === 'en-au') return 140;
+      if (loc === 'en-nz') return 110;
+      if (loc === 'en-gb') return 100;
+      if (loc === 'en-us') return 90;
+      if (loc.startsWith('en-')) return 70;
+      return 30;
+    }
+
+    function scoreBrowserVoice(v) {
       const name = (v.name || '').toLowerCase();
       const lang = (v.lang || '').toLowerCase();
-      if (CHILD_NOVELTY_RE.test(v.name || '')) return 10;
+      if (CHILD_NOVELTY_RE.test(v.name || '')) return 5;
       const isNatural = /natural|online|neural|wavenet|google/i.test(name);
       if (lang.startsWith('en-au') && isNatural) return 100;
       if (lang.startsWith('en-au')) return 88;
@@ -2623,35 +2878,624 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       return 20;
     }
 
-    function loadVoices() {
-      const raw = window.speechSynthesis ? speechSynthesis.getVoices() : [];
-      availableVoices = [...raw].sort((a, b) => scoreVoice(b) - scoreVoice(a) || a.name.localeCompare(b.name));
-      autoFillMissingVoices();
-      renderCastTable();
-      updatePreflight();
+    function getActiveVoiceList() {
+      if (isUsingBridge() && bridgeVoices.length > 0) {
+        return bridgeVoices;
+      }
+      return browserVoices.map(v => ({
+        id: v.voiceURI,
+        name: v.name,
+        locale: v.lang,
+        gender: ''
+      }));
     }
 
-    function autoFillMissingVoices(forceAll = false) {
-      if (!availableVoices.length) return;
+    function matchVoiceHint(hint, voices) {
+      if (!hint || !voices.length) return null;
+      const q = hint.trim().toLowerCase();
+
+      // 1. Exact ID match
+      const exact = voices.find(v => v.id.toLowerCase() === q);
+      if (exact) return exact.id;
+
+      // 2. Shorthand tags (au-female, au-male, uk-female, us-male, female, male, etc.)
+      const adultVoices = voices.filter(v => !CHILD_NOVELTY_RE.test(v.id) && !CHILD_NOVELTY_RE.test(v.name || ''));
+      const pool = adultVoices.length ? adultVoices : voices;
+
+      const tagMatch = q.match(/^(au|nz|uk|gb|us)?-?(female|male)$/);
+      if (tagMatch) {
+        let region = tagMatch[1] || '';
+        if (region === 'uk') region = 'gb';
+        const gender = tagMatch[2];
+        const found = pool.find(v => {
+          const locOk = !region || (v.locale || '').toLowerCase().startsWith('en-' + region);
+          const genOk = (v.gender || '').toLowerCase() === gender;
+          return locOk && genOk;
+        });
+        if (found) return found.id;
+      }
+
+      // 3. Partial first name / substring match (e.g. "Natasha" -> "en-AU-NatashaNeural")
+      const partialAdult = pool.find(v =>
+        v.id.toLowerCase().includes(q) || (v.name || '').toLowerCase().includes(q)
+      );
+      if (partialAdult) return partialAdult.id;
+
+      const partialAny = voices.find(v =>
+        v.id.toLowerCase().includes(q) || (v.name || '').toLowerCase().includes(q)
+      );
+      return partialAny ? partialAny.id : null;
+    }
+
+    function autoAssignVoices(forceAll = false) {
+      const voices = getActiveVoiceList();
+      if (!voices.length) return;
       const used = new Set();
       if (!forceAll) {
         Object.values(state.speakers).forEach(sp => {
-          if (sp.voiceURI) used.add(sp.voiceURI);
+          if (sp.voiceURI && voices.some(v => v.id === sp.voiceURI)) {
+            used.add(sp.voiceURI);
+          }
         });
       }
-      const ids = Object.keys(state.speakers);
-      ids.forEach((id, idx) => {
-        const sp = state.speakers[id];
-        const exists = availableVoices.some(v => v.voiceURI === sp.voiceURI);
+
+      const adultPool = voices.filter(v => !CHILD_NOVELTY_RE.test(v.id) && !CHILD_NOVELTY_RE.test(v.name || ''));
+      const fallbackPool = adultPool.length ? adultPool : voices;
+
+      Object.values(state.speakers).forEach((sp, idx) => {
+        const exists = voices.some(v => v.id === sp.voiceURI);
         if (forceAll || !sp.voiceURI || !exists) {
-          let pick = availableVoices.find(v => !used.has(v.voiceURI) && scoreVoice(v) >= 45);
-          if (!pick) pick = availableVoices[idx % availableVoices.length];
+          // Respect explicit @B ... | voice:... hint first!
+          if (sp.voiceHint) {
+            const matched = matchVoiceHint(sp.voiceHint, voices);
+            if (matched) {
+              sp.voiceURI = matched;
+              used.add(matched);
+              return;
+            }
+          }
+          // Otherwise pick next distinct top-ranked adult Australian voice
+          let pick = fallbackPool.find(v => !used.has(v.id));
+          if (!pick) pick = fallbackPool[idx % fallbackPool.length];
           if (pick) {
-            sp.voiceURI = pick.voiceURI;
-            used.add(pick.voiceURI);
+            sp.voiceURI = pick.id;
+            used.add(pick.id);
           }
         }
       });
+    }
+
+    function updateBridgeStatusUI() {
+      const tab2Pill = $('tab2-bridge-pill');
+      const studioPill = $('studio-bridge-pill');
+      const useBridge = isUsingBridge();
+
+      if (!useBridge) {
+        tab2Pill.className = 'status-pill';
+        tab2Pill.innerHTML = `<span class="status-dot"></span><span>Browser Preview Mode</span>`;
+        studioPill.className = 'status-pill';
+        studioPill.innerHTML = `<span class="status-dot"></span><span>Browser TTS</span>`;
+      } else if (bridgeOnline) {
+        tab2Pill.className = 'status-pill online';
+        tab2Pill.innerHTML = `<span class="status-dot"></span><span>Bridge Online (${bridgeVoices.length} voices)</span>`;
+        studioPill.className = 'status-pill online';
+        studioPill.innerHTML = `<span class="status-dot"></span><span>Bridge Online</span>`;
+      } else {
+        tab2Pill.className = 'status-pill offline';
+        tab2Pill.innerHTML = `<span class="status-dot"></span><span>Bridge Offline — run: python edge_bridge.py</span>`;
+        studioPill.className = 'status-pill offline';
+        studioPill.innerHTML = `<span class="status-dot"></span><span>Bridge Offline</span>`;
+      }
+      updatePreflight();
+      updateCacheBadges();
+    }
+
+    async function checkBridgeHealthAndVoices(silent = true) {
+      const base = getBridgeBaseUrl();
+      try {
+        const res = await fetch(`${base}/health`, { mode: 'cors' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error('Invalid /health response');
+        bridgeOnline = true;
+
+        // Fetch voices whenever bridge comes online
+        const vRes = await fetch(`${base}/voices`, { mode: 'cors' });
+        if (vRes.ok) {
+          const vData = await vRes.json();
+          const rawList = Array.isArray(vData.voices) ? vData.voices : [];
+          bridgeVoices = rawList
+            .map(v => ({
+              id: v.id || v.ShortName || v.name,
+              name: v.name || v.FriendlyName || v.id,
+              locale: v.locale || v.Locale || '',
+              gender: v.gender || v.Gender || ''
+            }))
+            .sort((a, b) => scoreBridgeVoice(b) - scoreBridgeVoice(a) || a.id.localeCompare(b.id));
+        }
+
+        autoAssignVoices(false);
+        renderCastTable();
+        updateBridgeStatusUI();
+        if (!silent) showToast(`Edge-TTS Bridge connected (${bridgeVoices.length} voices)`, 'success');
+      } catch (err) {
+        bridgeOnline = false;
+        updateBridgeStatusUI();
+        if (!silent) showToast(`Bridge offline at ${base} — run: python edge_bridge.py`, 'warn', 4500);
+      }
+    }
+
+    function loadBrowserVoices() {
+      const raw = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+      browserVoices = [...raw].sort((a, b) => scoreBrowserVoice(b) - scoreBrowserVoice(a) || a.name.localeCompare(b.name));
+      if (!isUsingBridge() || !bridgeVoices.length) {
+        autoAssignVoices(false);
+        renderCastTable();
+      }
+      updatePreflight();
+    }
+
+    /* ================================================================
+       PRE-GENERATE AUDIO CACHE & BRIDGE /TTS FETCH + DECODE
+    ================================================================ */
+    function buildSpokenText(originalText) {
+      const merged = { ...BUILTIN_PRONOUNCE, ...state.pronounce };
+      let spoken = originalText;
+      const keys = Object.keys(merged).sort((a, b) => b.length - a.length);
+      for (const k of keys) {
+        const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const re = new RegExp(`\\b${escaped}\\b`, 'g');
+        spoken = spoken.replace(re, merged[k]);
+      }
+      return spoken;
+    }
+
+    function getSpeakerEffectiveParams(sp) {
+      const voiceId = sp.voiceURI || (bridgeVoices[0] ? bridgeVoices[0].id : 'en-AU-NatashaNeural');
+      const rate = Math.min(1.6, Math.max(0.6, (sp.rate || 1.0) * (library.globalPrefs.ttsRateMult || 1.0)));
+      const pitch = Math.min(1.5, Math.max(0.7, sp.pitch || 1.0));
+      return { voiceId, rate, pitch };
+    }
+
+    function makeTtsCacheKey(voiceId, rate, pitch, spokenText) {
+      return `${voiceId}|${rate.toFixed(2)}|${pitch.toFixed(2)}|${spokenText}`;
+    }
+
+    function getTurnCacheKey(turn) {
+      const sp = state.speakers[turn.speakerId];
+      if (!sp) return null;
+      const { voiceId, rate, pitch } = getSpeakerEffectiveParams(sp);
+      const spokenText = buildSpokenText(turn.text || '');
+      return makeTtsCacheKey(voiceId, rate, pitch, spokenText);
+    }
+
+    function updateCacheBadges() {
+      const aiTurns = state.turns.filter(t => !t.isHuman && t.text && t.text.trim());
+      let cached = 0;
+      aiTurns.forEach(t => {
+        const k = getTurnCacheKey(t);
+        if (k && ttsAudioCache.has(k)) cached++;
+      });
+      const total = aiTurns.length;
+      const readySuffix = total > 0 && cached === total ? ' ready' : '';
+      const label = `AI Audio: ${cached}/${total}${readySuffix}`;
+
+      const tab2Badge = $('tab2-cache-badge');
+      const studioLabel = $('studio-cache-label');
+      if (tab2Badge) {
+        tab2Badge.textContent = label;
+        tab2Badge.className = 'status-pill' + (total > 0 && cached === total ? ' online' : '');
+      }
+      if (studioLabel) {
+        studioLabel.textContent = label;
+      }
+    }
+
+    function base64ToArrayBuffer(base64) {
+      const bin = atob(base64);
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    async function fetchAndDecodeBridgeTTS(sp, originalText) {
+      const { voiceId, rate, pitch } = getSpeakerEffectiveParams(sp);
+      const spokenText = buildSpokenText(originalText || '');
+      const key = makeTtsCacheKey(voiceId, rate, pitch, spokenText);
+      if (ttsAudioCache.has(key)) return ttsAudioCache.get(key);
+
+      const ctx = await ensureStudioAudioCtx();
+      const base = getBridgeBaseUrl();
+      const res = await fetch(`${base}/tts`, {
+        method: 'POST',
+        mode: 'cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: spokenText,
+          voice: voiceId,
+          rate: Number(rate.toFixed(2)),
+          pitch: Number(pitch.toFixed(2))
+        })
+      });
+      if (!res.ok) {
+        const errTxt = await res.text().catch(() => '');
+        throw new Error(`Bridge /tts HTTP ${res.status} ${errTxt}`);
+      }
+      const data = await res.json();
+      if (!data || !data.audioBase64) throw new Error('Bridge returned empty audioBase64');
+
+      const arrayBuf = base64ToArrayBuffer(data.audioBase64);
+      const audioBuffer = await ctx.decodeAudioData(arrayBuf.slice(0));
+      const entry = {
+        buffer: audioBuffer,
+        boundaries: Array.isArray(data.boundaries) ? data.boundaries : []
+      };
+      ttsAudioCache.set(key, entry);
+      updateCacheBadges();
+      return entry;
+    }
+
+    async function preGenerateAllAILines() {
+      if (isPreGenerating) return;
+      if (!isUsingBridge()) {
+        showToast('Switch Voice Engine to Local Edge-TTS Bridge to pre-generate audio.', 'info');
+        return;
+      }
+      if (!bridgeOnline) {
+        await checkBridgeHealthAndVoices(true);
+        if (!bridgeOnline) {
+          showToast('Bridge Offline — start it with: python edge_bridge.py', 'error', 4500);
+          return;
+        }
+      }
+
+      const aiTurns = state.turns.filter(t => !t.isHuman && t.text && t.text.trim());
+      if (!aiTurns.length) {
+        showToast('No AI dialogue lines found in script.', 'info');
+        return;
+      }
+
+      await ensureStudioAudioCtx();
+      isPreGenerating = true;
+      $('btn-tab2-pregen').disabled = true;
+      $('btn-studio-pregen').disabled = true;
+
+      let okCount = 0;
+      let failCount = 0;
+      for (const turn of aiTurns) {
+        const sp = state.speakers[turn.speakerId];
+        if (!sp) continue;
+        try {
+          await fetchAndDecodeBridgeTTS(sp, turn.text);
+          okCount++;
+        } catch (err) {
+          console.error('Pre-generate line failed:', err);
+          failCount++;
+        }
+      }
+
+      isPreGenerating = false;
+      $('btn-tab2-pregen').disabled = false;
+      $('btn-studio-pregen').disabled = false;
+      updateCacheBadges();
+
+      if (failCount === 0) {
+        showToast(`Pre-generated ${okCount}/${aiTurns.length} AI lines — ready for 0ms playback!`, 'success');
+      } else {
+        showToast(`Generated ${okCount} lines (${failCount} failed — check bridge console).`, 'warn');
+      }
+    }
+
+    /* ================================================================
+       EXACT WORDBOUNDARY MAPPING & 0ms CLICK-TO-SKIP PLAYBACK
+    ================================================================ */
+    function normToken(s) {
+      return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function mapBoundariesToDisplayWords(displayWords, boundaries, durationSec) {
+      const nWords = displayWords.length;
+      const nBounds = boundaries.length;
+      const boundaryToWordIdx = new Array(nBounds).fill(0);
+      const wordIdxToStartSec = new Array(nWords).fill(null);
+
+      if (nWords === 0) return { boundaryToWordIdx, wordIdxToStartSec };
+
+      if (nBounds === 0) {
+        for (let i = 0; i < nWords; i++) {
+          wordIdxToStartSec[i] = (i / nWords) * durationSec;
+        }
+        return { boundaryToWordIdx, wordIdxToStartSec };
+      }
+
+      const normDisplay = displayWords.map(normToken);
+      let cursor = 0;
+
+      for (let b = 0; b < nBounds; b++) {
+        const bt = normToken(boundaries[b].text);
+        let matchedIdx = -1;
+
+        // Look ahead up to 4 display words for a normalized token match
+        const maxLook = Math.min(nWords - 1, cursor + 4);
+        for (let w = cursor; w <= maxLook; w++) {
+          if (bt && normDisplay[w] && (normDisplay[w] === bt || normDisplay[w].includes(bt) || bt.includes(normDisplay[w]))) {
+            matchedIdx = w;
+            break;
+          }
+        }
+
+        if (matchedIdx >= 0) {
+          boundaryToWordIdx[b] = matchedIdx;
+          cursor = Math.min(nWords - 1, matchedIdx + 1);
+        } else {
+          // Proportional fallback so @pronounce expansions (e.g. KPIs -> K P eyes) never drift
+          const propIdx = Math.min(nWords - 1, Math.floor((b / nBounds) * nWords));
+          boundaryToWordIdx[b] = propIdx;
+        }
+
+        const wIdx = boundaryToWordIdx[b];
+        if (wordIdxToStartSec[wIdx] === null) {
+          wordIdxToStartSec[wIdx] = Math.max(0, Number(boundaries[b].start) || 0);
+        }
+      }
+
+      // Fill any unmapped display words via interpolation / proportional duration
+      for (let w = 0; w < nWords; w++) {
+        if (wordIdxToStartSec[w] === null) {
+          wordIdxToStartSec[w] = (w / nWords) * durationSec;
+        }
+      }
+
+      return { boundaryToWordIdx, wordIdxToStartSec };
+    }
+
+    function stopAllTTS() {
+      ttsSpeakGen++;
+      clearTimeout(ttsFallbackTimer);
+      if (activeHighlightRaf) {
+        cancelAnimationFrame(activeHighlightRaf);
+        activeHighlightRaf = null;
+      }
+      if (activeAudioSource) {
+        try {
+          activeAudioSource.onended = null;
+          activeAudioSource.stop();
+          activeAudioSource.disconnect();
+        } catch (_) {}
+        activeAudioSource = null;
+      }
+      if (window.speechSynthesis) speechSynthesis.cancel();
+      if (activeSpeakingSpeakerId) {
+        setAISpeakerMicVisual(activeSpeakingSpeakerId, 'muted');
+        activeSpeakingSpeakerId = null;
+      }
+    }
+
+    function highlightWordIndex(wordIdx) {
+      const words = document.querySelectorAll('#focus-text .word');
+      let activeEl = null;
+      words.forEach((w, i) => {
+        const isAct = i === wordIdx;
+        w.classList.toggle('active', isAct);
+        w.classList.toggle('spoken', i < wordIdx);
+        if (isAct) activeEl = w;
+      });
+      if (activeEl) {
+        activeEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    }
+
+    async function speakAITurn(turn, onComplete, startWordIdx = null) {
+      const isJump = startWordIdx !== null;
+      stopAllTTS();
+      const myGen = ttsSpeakGen;
+      const sp = state.speakers[turn.speakerId];
+      if (!sp) {
+        if (onComplete) onComplete();
+        return;
+      }
+
+      if (isUsingBridge()) {
+        await speakAITurnBridge(turn, sp, myGen, onComplete, startWordIdx, isJump);
+      } else {
+        speakAITurnBrowser(turn, sp, myGen, onComplete);
+      }
+    }
+
+    async function speakAITurnBridge(turn, sp, myGen, onComplete, startWordIdx, isJump) {
+      activeSpeakingSpeakerId = sp.id;
+      setAISpeakerMicVisual(sp.id, isJump ? 'speaking' : 'unmuted');
+
+      let entry;
+      try {
+        const cacheKey = getTurnCacheKey(turn);
+        const alreadyCached = cacheKey && ttsAudioCache.has(cacheKey);
+        if (!alreadyCached) {
+          $('prompter-status-text').textContent = `Fetching ${sp.name} audio...`;
+        }
+        entry = await fetchAndDecodeBridgeTTS(sp, turn.text);
+      } catch (err) {
+        if (myGen !== ttsSpeakGen) return;
+        console.error('Bridge TTS playback error:', err);
+        setAISpeakerMicVisual(sp.id, 'muted');
+        activeSpeakingSpeakerId = null;
+        $('prompter-status-text').textContent = 'Bridge offline — run: python edge_bridge.py';
+        showToast(`Bridge TTS failed: ${err.message}`, 'error', 4500);
+        if (onComplete) onComplete();
+        return;
+      }
+
+      if (myGen !== ttsSpeakGen) return;
+
+      const displayWords = (turn.text || '').split(/\s+/).filter(Boolean);
+      const { boundaryToWordIdx, wordIdxToStartSec } = mapBoundariesToDisplayWords(
+        displayWords,
+        entry.boundaries,
+        entry.buffer.duration
+      );
+
+      let offsetSeconds = 0;
+      if (startWordIdx !== null && startWordIdx >= 0 && startWordIdx < displayWords.length) {
+        offsetSeconds = Math.min(Math.max(0, wordIdxToStartSec[startWordIdx] || 0), Math.max(0, entry.buffer.duration - 0.05));
+      }
+
+      const startPlayback = async () => {
+        if (myGen !== ttsSpeakGen) return;
+        const ctx = await ensureStudioAudioCtx();
+        if (myGen !== ttsSpeakGen) return;
+
+        setAISpeakerMicVisual(sp.id, 'speaking');
+        $('prompter-status-text').textContent = `${sp.name} speaking (Edge-TTS)...`;
+
+        const src = ctx.createBufferSource();
+        src.buffer = entry.buffer;
+        src.connect(aiMasterGain);
+        activeAudioSource = src;
+
+        const playbackStartCtxTime = ctx.currentTime;
+        src.start(0, offsetSeconds);
+
+        // Exact WordBoundary highlight rAF loop
+        const trackHighlight = () => {
+          if (myGen !== ttsSpeakGen || activeAudioSource !== src) return;
+          const elapsed = offsetSeconds + (ctx.currentTime - playbackStartCtxTime);
+
+          if (entry.boundaries.length > 0) {
+            let activeB = 0;
+            for (let b = 0; b < entry.boundaries.length; b++) {
+              if (elapsed >= (Number(entry.boundaries[b].start) || 0) - 0.02) {
+                activeB = b;
+              } else {
+                break;
+              }
+            }
+            highlightWordIndex(boundaryToWordIdx[activeB]);
+          } else if (entry.buffer.duration > 0) {
+            const propIdx = Math.min(displayWords.length - 1, Math.floor((elapsed / entry.buffer.duration) * displayWords.length));
+            highlightWordIndex(propIdx);
+          }
+
+          activeHighlightRaf = requestAnimationFrame(trackHighlight);
+        };
+        trackHighlight();
+
+        src.onended = () => {
+          if (myGen !== ttsSpeakGen) return;
+          if (activeHighlightRaf) cancelAnimationFrame(activeHighlightRaf);
+          activeAudioSource = null;
+          highlightWordIndex(displayWords.length);
+          // Realistic ~350ms post-speech re-mute
+          setTimeout(() => {
+            if (myGen !== ttsSpeakGen) return;
+            setAISpeakerMicVisual(sp.id, 'muted');
+            activeSpeakingSpeakerId = null;
+            if (onComplete) onComplete();
+          }, 350);
+        };
+      };
+
+      // 0ms instant start on click-to-skip, realistic ~280ms mic-unmute delay on normal turn start
+      if (isJump) {
+        startPlayback();
+      } else {
+        setTimeout(startPlayback, 280);
+      }
+    }
+
+    function splitIntoSentenceChunks(text) {
+      const chunks = [];
+      const re = /[^.!?]+[.!?]*/g;
+      let m;
+      while ((m = re.exec(text)) !== null) {
+        const seg = m[0].trim();
+        if (seg) chunks.push(seg);
+      }
+      return chunks.length ? chunks : [text];
+    }
+
+    function speakAITurnBrowser(turn, sp, myGen, onComplete) {
+      if (!window.speechSynthesis) {
+        if (onComplete) onComplete();
+        return;
+      }
+      activeSpeakingSpeakerId = sp.id;
+      setAISpeakerMicVisual(sp.id, 'unmuted');
+
+      const originalWords = (turn.text || '').split(/\s+/).filter(Boolean);
+      const chunks = splitIntoSentenceChunks(turn.text || '');
+      let chunkWordOffset = 0;
+
+      setTimeout(() => {
+        if (myGen !== ttsSpeakGen) return;
+        setAISpeakerMicVisual(sp.id, 'speaking');
+        $('prompter-status-text').textContent = `${sp.name} speaking (Browser Preview)...`;
+
+        const speakChunk = (cIdx) => {
+          if (myGen !== ttsSpeakGen) return;
+          if (cIdx >= chunks.length) {
+            highlightWordIndex(originalWords.length);
+            setTimeout(() => {
+              if (myGen !== ttsSpeakGen) return;
+              setAISpeakerMicVisual(sp.id, 'muted');
+              activeSpeakingSpeakerId = null;
+              if (onComplete) onComplete();
+            }, 350);
+            return;
+          }
+
+          const origChunk = chunks[cIdx];
+          const origChunkWords = origChunk.split(/\s+/).filter(Boolean);
+          const spokenChunk = buildSpokenText(origChunk);
+          const u = new SpeechSynthesisUtterance(spokenChunk);
+          const voiceObj = browserVoices.find(v => v.voiceURI === sp.voiceURI);
+          if (voiceObj) u.voice = voiceObj;
+          const rate = Math.min(1.6, Math.max(0.6, sp.rate * (library.globalPrefs.ttsRateMult || 1)));
+          u.rate = rate;
+          u.pitch = sp.pitch;
+
+          let gotBoundary = false;
+          let fallbackIdx = 0;
+          clearTimeout(ttsFallbackTimer);
+          const wordMs = Math.max(180, Math.round(380 / rate));
+          const startFallback = () => {
+            ttsFallbackTimer = setTimeout(() => {
+              if (myGen !== ttsSpeakGen || gotBoundary) return;
+              if (fallbackIdx < origChunkWords.length) {
+                highlightWordIndex(chunkWordOffset + fallbackIdx);
+                fallbackIdx++;
+                startFallback();
+              }
+            }, fallbackIdx === 0 ? 400 : wordMs);
+          };
+          startFallback();
+
+          u.onboundary = (ev) => {
+            if (myGen !== ttsSpeakGen) return;
+            if (ev.name === 'word' || typeof ev.charIndex === 'number') {
+              gotBoundary = true;
+              clearTimeout(ttsFallbackTimer);
+              const ratio = spokenChunk.length > 0 ? Math.min(1, ev.charIndex / spokenChunk.length) : 0;
+              const localIdx = Math.min(origChunkWords.length - 1, Math.floor(ratio * origChunkWords.length));
+              highlightWordIndex(chunkWordOffset + localIdx);
+            }
+          };
+
+          u.onend = () => {
+            clearTimeout(ttsFallbackTimer);
+            chunkWordOffset += origChunkWords.length;
+            speakChunk(cIdx + 1);
+          };
+          u.onerror = () => {
+            clearTimeout(ttsFallbackTimer);
+            chunkWordOffset += origChunkWords.length;
+            speakChunk(cIdx + 1);
+          };
+
+          speechSynthesis.speak(u);
+        };
+        speakChunk(0);
+      }, 280);
     }
 
     /* ================================================================
@@ -2671,7 +3515,6 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       const pronounce = {};
       const turns = [];
       const allCues = [];
-
       let colorIdx = 1;
 
       for (const rawLine of lines) {
@@ -2685,7 +3528,6 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
           const keyLower = key.toLowerCase();
           const rest = (match[2] || '').trim();
 
-          // Strictly check reserved metadata directives FIRST
           if (RESERVED_DIRECTIVES.has(keyLower)) {
             if (keyLower === 'unit') meta.unit = rest;
             else if (keyLower === 'title') meta.title = rest;
@@ -2706,7 +3548,6 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
             continue;
           }
 
-          // Participant definition (@A, @B, @P1, etc.)
           const spId = key.toUpperCase();
           const prev = existingSpeakers[spId] || {};
           const parts = rest.split('|').map(s => s.trim()).filter(Boolean);
@@ -2715,16 +3556,19 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
             name: parts[0] || prev.name || `Coworker ${spId}`,
             role: prev.role || 'Participant',
             voiceURI: prev.voiceURI || '',
+            voiceHint: '',
             rate: prev.rate != null ? prev.rate : 1.0,
             pitch: prev.pitch != null ? prev.pitch : 1.0,
             color: prev.color || AVATAR_PALETTE[colorIdx++ % AVATAR_PALETTE.length]
           };
+
           for (let i = 1; i < parts.length; i++) {
             const p = parts[i];
             if (/^voice:/i.test(p)) {
-              const q = p.replace(/^voice:/i, '').trim().toLowerCase();
-              const found = availableVoices.find(v => v.name.toLowerCase().includes(q));
-              if (found) sp.voiceURI = found.voiceURI;
+              const hint = p.replace(/^voice:/i, '').trim();
+              sp.voiceHint = hint;
+              const matched = matchVoiceHint(hint, getActiveVoiceList());
+              if (matched) sp.voiceURI = matched;
             } else if (/^rate:/i.test(p)) {
               const v = parseFloat(p.replace(/^rate:/i, ''));
               if (!isNaN(v)) sp.rate = Math.min(1.5, Math.max(0.6, v));
@@ -2741,7 +3585,6 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
           continue;
         }
 
-        // Dialogue turn: SPEAKER: text
         const dMatch = line.match(/^([A-Za-z0-9_-]+)\s*:\s*(.+)$/);
         if (dMatch) {
           const spId = dMatch[1].toUpperCase();
@@ -2755,13 +3598,13 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
               name: prev.name || `Speaker ${spId}`,
               role: prev.role || 'Participant',
               voiceURI: prev.voiceURI || '',
+              voiceHint: prev.voiceHint || '',
               rate: prev.rate != null ? prev.rate : 1.0,
               pitch: prev.pitch != null ? prev.pitch : 1.0,
               color: prev.color || AVATAR_PALETTE[colorIdx++ % AVATAR_PALETTE.length]
             };
           }
 
-          // Extract inline cues
           const turnCues = [];
           const cleanText = rawText.replace(/\[([^\]]+)\]/g, (full, inner) => {
             const cue = parseCue(inner.trim());
@@ -2783,7 +3626,6 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
         }
       }
 
-      // Prepend Turn 0 Disclosure if present
       if (meta.disclosure) {
         turns.unshift({
           speakerId: 'YOU',
@@ -2794,30 +3636,17 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
         });
       }
 
-      // Purge any stale/removed speaker profiles automatically (only active speakers remain)
       return { meta, human, speakers, checks, pronounce, turns, cues: allCues };
     }
 
     function parseCue(inner) {
       let m;
-      if ((m = inner.match(/^SLIDE\s+(\d+)$/i))) {
-        return { type: 'slide', page: parseInt(m[1], 10) };
-      }
-      if ((m = inner.match(/^SHARE\s*:\s*(.+)$/i))) {
-        return { type: 'share', filename: m[1].trim() };
-      }
-      if (/^STOP\s+SHARE$/i.test(inner)) {
-        return { type: 'stop_share' };
-      }
-      if ((m = inner.match(/^PAUSE\s+([\d.]+)s?$/i))) {
-        return { type: 'pause', seconds: parseFloat(m[1]) };
-      }
-      if ((m = inner.match(/^CHAT\s+([A-Za-z0-9_-]+)\s*:\s*(.+)$/i))) {
-        return { type: 'chat', speakerId: m[1].toUpperCase(), message: m[2].trim() };
-      }
-      if ((m = inner.match(/^REACT\s+(.+)$/i))) {
-        return { type: 'react', emoji: m[1].trim() };
-      }
+      if ((m = inner.match(/^SLIDE\s+(\d+)$/i))) return { type: 'slide', page: parseInt(m[1], 10) };
+      if ((m = inner.match(/^SHARE\s*:\s*(.+)$/i))) return { type: 'share', filename: m[1].trim() };
+      if (/^STOP\s+SHARE$/i.test(inner)) return { type: 'stop_share' };
+      if ((m = inner.match(/^PAUSE\s+([\d.]+)s?$/i))) return { type: 'pause', seconds: parseFloat(m[1]) };
+      if ((m = inner.match(/^CHAT\s+([A-Za-z0-9_-]+)\s*:\s*(.+)$/i))) return { type: 'chat', speakerId: m[1].toUpperCase(), message: m[2].trim() };
+      if ((m = inner.match(/^REACT\s+(.+)$/i))) return { type: 'react', emoji: m[1].trim() };
       return null;
     }
 
@@ -2826,11 +3655,8 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       let pauseSec = 0;
       turns.forEach(t => {
         totalWords += (t.text || '').split(/\s+/).filter(Boolean).length;
-        (t.cues || []).forEach(c => {
-          if (c.type === 'pause') pauseSec += c.seconds || 0;
-        });
+        (t.cues || []).forEach(c => { if (c.type === 'pause') pauseSec += c.seconds || 0; });
       });
-      // ~140 wpm conversational pace + 0.8s turn transitions
       return Math.round((totalWords / 140) * 60 + turns.length * 0.8 + pauseSec);
     }
 
@@ -2864,10 +3690,14 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
 
       if (loaded && Array.isArray(loaded.projects) && loaded.projects.length > 0) {
         library.globalPrefs = { ...library.globalPrefs, ...(loaded.globalPrefs || {}) };
+        // Default capture mode to Direct Canvas when upgrading from older prefs if bridge is active
+        if (!loaded.globalPrefs || !loaded.globalPrefs.voiceEngine) {
+          library.globalPrefs.voiceEngine = 'bridge';
+          library.globalPrefs.captureMode = 'canvas';
+        }
         library.projects = loaded.projects;
         library.activeProjectId = loaded.activeProjectId || loaded.projects[0].id;
       } else {
-        // Migrate legacy single-project storage if present
         let migratedProject = null;
         try {
           const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
@@ -2880,12 +3710,9 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
               if (legacy.camPanY != null) library.globalPrefs.camPanY = legacy.camPanY;
               if (legacy.quality) library.globalPrefs.quality = legacy.quality;
               if (legacy.layout) library.globalPrefs.layout = legacy.layout;
-              if (legacy.captureMode) library.globalPrefs.captureMode = legacy.captureMode;
             }
           }
-        } catch (e) {
-          console.warn('Legacy migration skipped:', e);
-        }
+        } catch (e) {}
 
         const firstProj = migratedProject || createProjectObject(SAMPLE_SCRIPT);
         library.projects = [firstProj];
@@ -2909,10 +3736,11 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       state.checkDone = proj.data.checkDone || {};
       const parsed = parseScript(state.rawScript, proj.data.speakers || {});
       Object.assign(state, parsed);
-      autoFillMissingVoices();
+      autoAssignVoices(false);
       $('script-textarea').value = state.rawScript;
       syncLobbyFromState();
       renderProjectSwitcher();
+      updateCacheBadges();
     }
 
     let saveDebounce = null;
@@ -2993,8 +3821,9 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       state.rawScript = $('script-textarea').value;
       const parsed = parseScript(state.rawScript, state.speakers);
       Object.assign(state, parsed);
-      autoFillMissingVoices();
+      autoAssignVoices(false);
       syncLobbyFromState();
+      updateCacheBadges();
       scheduleSave();
     }
 
@@ -3026,13 +3855,11 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       $('sum-turns').textContent = String(state.turns.length);
       $('sum-duration').textContent = durStr;
 
-      // Sync Tab 2 meta inputs without breaking cursor focus
       if (document.activeElement !== $('meta-unit')) $('meta-unit').value = state.meta.unit || '';
       if (document.activeElement !== $('meta-title')) $('meta-title').value = state.meta.title || '';
       if (document.activeElement !== $('meta-meeting')) $('meta-meeting').value = state.meta.meeting || '';
       if (document.activeElement !== $('meta-disclosure')) $('meta-disclosure').value = state.meta.disclosure || '';
 
-      // Cast pills
       const castEl = $('sum-cast-pills');
       const spList = Object.values(state.speakers);
       $('sum-cast-count').textContent = String(spList.length + 1);
@@ -3050,19 +3877,16 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
         </span>
       `).join('');
 
-      // Checks
       $('sum-check-count').textContent = String(state.checks.length);
       $('sum-check-list').innerHTML = state.checks.length
         ? state.checks.map(c => `<div class="simple-list-item"><span>&bull;</span><span>${escapeHtml(c)}</span></div>`).join('')
         : `<div class="simple-list-item"><span class="muted">No @check items yet</span></div>`;
 
-      // Cues
       $('sum-cue-count').textContent = String(state.cues.length);
       $('sum-cue-list').innerHTML = state.cues.length
         ? state.cues.slice(0, 12).map(c => `<div class="simple-list-item"><span class="unit-tag">${escapeHtml(c.raw)}</span><span class="muted">Turn ${c.turnIndex + 1}</span></div>`).join('')
         : `<div class="simple-list-item"><span class="muted">No inline cues detected</span></div>`;
 
-      // Pronounce
       const pronEntries = Object.entries(state.pronounce);
       $('sum-pron-count').textContent = String(pronEntries.length);
       $('sum-pron-list').innerHTML = pronEntries.length
@@ -3076,12 +3900,12 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
     function updatePreflight() {
       const camOk = !!(localCamStream && localCamStream.getVideoTracks().some(t => t.readyState === 'live'));
       const micOk = !!(sharedMicStream && sharedMicStream.getAudioTracks().some(t => t.readyState === 'live'));
-      const voicesOk = availableVoices.length > 0;
+      const ttsOk = isUsingBridge() ? bridgeOnline : browserVoices.length > 0;
       const discOk = Boolean(state.meta.disclosure && state.meta.disclosure.trim());
 
       $('pf-cam').className = 'preflight-chip ' + (camOk ? 'ok' : 'warn');
       $('pf-mic').className = 'preflight-chip ' + (micOk ? 'ok' : 'warn');
-      $('pf-voices').className = 'preflight-chip ' + (voicesOk ? 'ok' : 'warn');
+      $('pf-voices').className = 'preflight-chip ' + (ttsOk ? 'ok' : 'warn');
       $('pf-disc').className = 'preflight-chip ' + (discOk ? 'ok' : '');
     }
 
@@ -3089,9 +3913,13 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       const container = $('cast-table-container');
       if (!container) return;
 
-      const voiceOpts = availableVoices.map(v =>
-        `<option value="${escapeHtml(v.voiceURI)}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`
-      ).join('');
+      const voices = getActiveVoiceList();
+      const voiceOpts = voices.length
+        ? voices.map(v => {
+            const label = v.gender ? `${v.id} (${v.locale}, ${v.gender})` : `${v.name} (${v.locale})`;
+            return `<option value="${escapeHtml(v.id)}">${escapeHtml(label)}</option>`;
+          }).join('')
+        : '<option value="">No voices loaded</option>';
 
       let html = `
         <div class="cast-table-head">
@@ -3136,7 +3964,6 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
 
       container.innerHTML = html;
 
-      // Bind human row
       const syncHumanToScript = () => {
         state.human.name = $('cast-human-name').value.trim() || 'You';
         state.human.role = $('cast-human-role').value.trim() || 'Host';
@@ -3147,7 +3974,6 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       $('cast-human-role').addEventListener('change', syncHumanToScript);
       $('cast-human-color').addEventListener('change', syncHumanToScript);
 
-      // Bind AI speaker rows
       container.querySelectorAll('.cast-row[data-sp-id]').forEach(row => {
         const id = row.dataset.spId;
         const sp = state.speakers[id];
@@ -3166,16 +3992,19 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
         });
         voiceSel.addEventListener('change', e => {
           sp.voiceURI = e.target.value;
+          updateCacheBadges();
           scheduleSave();
         });
         row.querySelector('.sp-rate').addEventListener('input', e => {
           sp.rate = parseFloat(e.target.value);
           row.querySelector('.sp-rate-val').textContent = sp.rate.toFixed(2) + 'x';
+          updateCacheBadges();
           scheduleSave();
         });
         row.querySelector('.sp-pitch').addEventListener('input', e => {
           sp.pitch = parseFloat(e.target.value);
           row.querySelector('.sp-pitch-val').textContent = sp.pitch.toFixed(2);
+          updateCacheBadges();
           scheduleSave();
         });
         row.querySelector('.sp-color').addEventListener('change', e => {
@@ -3183,25 +4012,39 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
           scheduleSave();
           syncLobbyFromState();
         });
-        row.querySelector('.sp-test').addEventListener('click', () => {
-          testSpeakerVoice(sp);
-        });
+        row.querySelector('.sp-test').addEventListener('click', () => testSpeakerVoice(sp));
       });
     }
 
-    function testSpeakerVoice(sp) {
-      if (!window.speechSynthesis) return;
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(`Hi, I'm ${sp.name}, ${sp.role || 'joining the meeting'}. Ready to begin.`);
-      const v = availableVoices.find(x => x.voiceURI === sp.voiceURI);
-      if (v) u.voice = v;
-      u.rate = sp.rate * (library.globalPrefs.ttsRateMult || 1);
-      u.pitch = sp.pitch;
-      speechSynthesis.speak(u);
+    async function testSpeakerVoice(sp) {
+      const sampleLine = `Hi, I'm ${sp.name}, ${sp.role || 'joining the meeting'}. Ready to begin.`;
+      if (isUsingBridge()) {
+        try {
+          const ctx = await ensureStudioAudioCtx();
+          const entry = await fetchAndDecodeBridgeTTS(sp, sampleLine);
+          stopAllTTS();
+          const src = ctx.createBufferSource();
+          src.buffer = entry.buffer;
+          src.connect(aiMasterGain);
+          activeAudioSource = src;
+          src.start(0);
+          src.onended = () => { if (activeAudioSource === src) activeAudioSource = null; };
+        } catch (err) {
+          showToast(`Test failed: ${err.message}`, 'error');
+        }
+      } else if (window.speechSynthesis) {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(sampleLine);
+        const v = browserVoices.find(x => x.voiceURI === sp.voiceURI);
+        if (v) u.voice = v;
+        u.rate = sp.rate * (library.globalPrefs.ttsRateMult || 1);
+        u.pitch = sp.pitch;
+        speechSynthesis.speak(u);
+      }
     }
 
     /* ================================================================
-       SINGLE SHARED HARDWARE MEDIA LIFECYCLE (CAM + SHARED MIC)
+       SINGLE SHARED HARDWARE MEDIA LIFECYCLE (CAM + BUILT-IN MIC)
     ================================================================ */
     async function enumerateMediaDevices() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
@@ -3252,77 +4095,40 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
     async function ensureSharedMicStream(deviceId, forceRestart = false) {
       const hasLive = sharedMicStream && sharedMicStream.getAudioTracks().some(t => t.readyState === 'live');
       if (hasLive && !forceRestart) {
+        await ensureStudioAudioCtx();
+        if (!micSourceNode) connectMicToStudioGraph(sharedMicStream);
         return sharedMicStream;
       }
-      // ALWAYS stop previous sharedMicStream tracks BEFORE requesting a new device (prevents Windows NotReadableError)
+
       if (sharedMicStream) {
         sharedMicStream.getTracks().forEach(t => t.stop());
         sharedMicStream = null;
       }
 
-      const audioConstraint = deviceId ? { deviceId: { ideal: deviceId } } : true;
+      const baseAudioOpts = {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      };
+      const audioConstraint = deviceId
+        ? { ...baseAudioOpts, deviceId: { ideal: deviceId } }
+        : baseAudioOpts;
+
       try {
         sharedMicStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraint, video: false });
       } catch (firstErr) {
         if (deviceId) {
-          console.warn('Ideal mic failed, falling back to default audio:true:', firstErr);
-          sharedMicStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          console.warn('Ideal mic failed, falling back to default audio:', firstErr);
+          sharedMicStream = await navigator.mediaDevices.getUserMedia({ audio: baseAudioOpts, video: false });
         } else {
           throw firstErr;
         }
       }
 
-      startMicMonitor(sharedMicStream);
+      await ensureStudioAudioCtx();
+      connectMicToStudioGraph(sharedMicStream);
       updatePreflight();
       return sharedMicStream;
-    }
-
-    function startMicMonitor(stream) {
-      if (monitorVuRaf) cancelAnimationFrame(monitorVuRaf);
-      if (monitorAudioCtx) {
-        try { monitorAudioCtx.close(); } catch (_) {}
-      }
-      const AC = window.AudioContext || window.webkitAudioContext;
-      monitorAudioCtx = new AC();
-      const src = monitorAudioCtx.createMediaStreamSource(stream);
-      monitorAnalyser = monitorAudioCtx.createAnalyser();
-      monitorAnalyser.fftSize = 256;
-      src.connect(monitorAnalyser);
-
-      const data = new Uint8Array(monitorAnalyser.frequencyBinCount);
-      const tick = () => {
-        if (!monitorAnalyser) return;
-        monitorAnalyser.getByteFrequencyData(data);
-        let sum = 0;
-        for (let i = 0; i < data.length; i++) sum += data[i];
-        const avg = sum / data.length;
-        const pct = Math.min(100, Math.round((avg / 95) * 100));
-
-        const lobbyBar = $('lobby-vu-fill');
-        const studioBar = $('studio-vu-fill');
-        if (lobbyBar) lobbyBar.style.width = pct + '%';
-        if (studioBar) studioBar.style.width = pct + '%';
-
-        // Human tile speaking indicator
-        const humanTile = document.querySelector('.zoom-tile[data-id="YOU"]');
-        const humanMicIcon = humanTile ? humanTile.querySelector('.tile-mic-icon') : null;
-        const speakingNow = !isMicMuted && pct > 12;
-        if (humanTile) humanTile.classList.toggle('speaking', speakingNow);
-        if (humanMicIcon) {
-          if (isMicMuted) {
-            humanMicIcon.className = 'tile-mic-icon muted';
-            humanMicIcon.innerHTML = svgMicOff();
-          } else if (speakingNow) {
-            humanMicIcon.className = 'tile-mic-icon speaking';
-            humanMicIcon.innerHTML = svgMicOn();
-          } else {
-            humanMicIcon.className = 'tile-mic-icon hidden-mic';
-          }
-        }
-
-        monitorVuRaf = requestAnimationFrame(tick);
-      };
-      tick();
     }
 
     function getCamTransformCSS() {
@@ -3343,19 +4149,32 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
 
     function attachWebcamToVideos() {
       const lv = $('lobby-cam-video');
-      if (lv && localCamStream) {
-        lv.srcObject = localCamStream;
-      }
+      if (lv && localCamStream) lv.srcObject = localCamStream;
       const sv = $('studio-human-video');
-      if (sv && localCamStream) {
-        sv.srcObject = localCamStream;
-      }
+      if (sv && localCamStream) sv.srcObject = localCamStream;
       applyCamTransform();
     }
 
     /* ================================================================
        DOCUMENT UPLOAD & SCREEN SHARE (PDF.JS + MAMMOTH.JS + IMAGES)
     ================================================================ */
+    function extractPlainBlocksFromHtml(htmlStr) {
+      const div = document.createElement('div');
+      div.innerHTML = htmlStr || '';
+      const blocks = [];
+      div.querySelectorAll('h1, h2, h3, h4, p, li').forEach(el => {
+        const text = (el.textContent || '').trim();
+        if (!text) return;
+        const tag = el.tagName.toLowerCase();
+        const isHeading = tag === 'h1' || tag === 'h2' || tag === 'h3';
+        blocks.push({ isHeading, text: tag === 'li' ? `• ${text}` : text });
+      });
+      if (!blocks.length && div.textContent.trim()) {
+        blocks.push({ isHeading: false, text: div.textContent.trim() });
+      }
+      return blocks;
+    }
+
     async function handleDocFiles(fileList) {
       for (const file of Array.from(fileList)) {
         const lower = file.name.toLowerCase();
@@ -3364,22 +4183,18 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
             if (!window.pdfjsLib) throw new Error('PDF.js library unavailable offline.');
             const buf = await file.arrayBuffer();
             const pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
-            uploadedDocs.push({
-              id: uid(),
-              name: file.name,
-              type: 'pdf',
-              pdfDoc,
-              pageCount: pdfDoc.numPages
-            });
+            uploadedDocs.push({ id: uid(), name: file.name, type: 'pdf', pdfDoc, pageCount: pdfDoc.numPages });
           } else if (lower.endsWith('.docx')) {
             if (!window.mammoth) throw new Error('Mammoth.js library unavailable offline.');
             const buf = await file.arrayBuffer();
             const res = await mammoth.convertToHtml({ arrayBuffer: buf });
+            const html = res.value || '<p>(Empty document)</p>';
             uploadedDocs.push({
               id: uid(),
               name: file.name,
               type: 'docx',
-              html: res.value || '<p>(Empty document)</p>'
+              html,
+              plainBlocks: extractPlainBlocksFromHtml(html)
             });
           } else if (file.type.startsWith('image/')) {
             const dataUrl = await new Promise((resolve, reject) => {
@@ -3390,13 +4205,7 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
             });
             const imgEl = new Image();
             imgEl.src = dataUrl;
-            uploadedDocs.push({
-              id: uid(),
-              name: file.name,
-              type: 'image',
-              dataUrl,
-              imgEl
-            });
+            uploadedDocs.push({ id: uid(), name: file.name, type: 'image', dataUrl, imgEl });
           }
         } catch (err) {
           console.error('File load error:', err);
@@ -3555,7 +4364,7 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
     }
 
     function setAISpeakerMicVisual(spId, mode) {
-      speakerMicState[spId] = mode; // 'muted' | 'unmuted' | 'speaking'
+      speakerMicState[spId] = mode;
       const tile = document.querySelector(`.zoom-tile[data-id="${CSS.escape(spId)}"]`);
       if (!tile) return;
       tile.classList.toggle('speaking', mode === 'speaking');
@@ -3594,152 +4403,16 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
     }
 
     function triggerReaction(emoji) {
+      const xFrac = 0.12 + Math.random() * 0.72;
+      floatingReactions.push({ emoji, xFrac, startMs: performance.now() });
+
       const layer = $('zoom-reactions-layer');
       const el = document.createElement('div');
       el.className = 'floating-reaction';
       el.textContent = emoji;
-      el.style.left = (12 + Math.random() * 72) + '%';
+      el.style.left = (xFrac * 100) + '%';
       layer.appendChild(el);
       setTimeout(() => el.remove(), 2700);
-    }
-
-    /* ================================================================
-       PRONUNCIATION ENGINE + DUAL-ENGINE WORD-LEVEL TTS
-    ================================================================ */
-    function buildSpokenText(originalText) {
-      const merged = { ...BUILTIN_PRONOUNCE, ...state.pronounce };
-      let spoken = originalText;
-      // Replace longest keys first to avoid partial matches (e.g. KPIs before KPI)
-      const keys = Object.keys(merged).sort((a, b) => b.length - a.length);
-      for (const k of keys) {
-        const escaped = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const re = new RegExp(`\\b${escaped}\\b`, 'g');
-        spoken = spoken.replace(re, merged[k]);
-      }
-      return spoken;
-    }
-
-    function splitIntoSentenceChunks(text) {
-      const chunks = [];
-      const re = /[^.!?]+[.!?]*/g;
-      let m;
-      while ((m = re.exec(text)) !== null) {
-        const seg = m[0].trim();
-        if (seg) chunks.push(seg);
-      }
-      return chunks.length ? chunks : [text];
-    }
-
-    function stopAllTTS() {
-      ttsSpeakGen++;
-      clearTimeout(ttsFallbackTimer);
-      if (window.speechSynthesis) speechSynthesis.cancel();
-      if (activeSpeakingSpeakerId) {
-        setAISpeakerMicVisual(activeSpeakingSpeakerId, 'muted');
-        activeSpeakingSpeakerId = null;
-      }
-    }
-
-    function highlightWordIndex(wordIdx) {
-      const words = document.querySelectorAll('#focus-text .tts-word');
-      words.forEach((w, i) => {
-        w.classList.toggle('active', i === wordIdx);
-        w.classList.toggle('spoken', i < wordIdx);
-      });
-    }
-
-    function speakAITurn(turn, onComplete) {
-      stopAllTTS();
-      const myGen = ttsSpeakGen;
-      const sp = state.speakers[turn.speakerId];
-      if (!sp || !window.speechSynthesis) {
-        if (onComplete) onComplete();
-        return;
-      }
-
-      activeSpeakingSpeakerId = sp.id;
-      // Realistic 300ms pre-speech mic unmute
-      setAISpeakerMicVisual(sp.id, 'unmuted');
-
-      const originalWords = (turn.text || '').split(/\s+/).filter(Boolean);
-      const chunks = splitIntoSentenceChunks(turn.text || '');
-      let chunkWordOffset = 0;
-
-      setTimeout(() => {
-        if (myGen !== ttsSpeakGen) return;
-        setAISpeakerMicVisual(sp.id, 'speaking');
-
-        const speakChunk = (cIdx) => {
-          if (myGen !== ttsSpeakGen) return;
-          if (cIdx >= chunks.length) {
-            highlightWordIndex(originalWords.length);
-            // Realistic 400ms post-speech re-mute
-            setTimeout(() => {
-              if (myGen !== ttsSpeakGen) return;
-              setAISpeakerMicVisual(sp.id, 'muted');
-              activeSpeakingSpeakerId = null;
-              if (onComplete) onComplete();
-            }, 400);
-            return;
-          }
-
-          const origChunk = chunks[cIdx];
-          const origChunkWords = origChunk.split(/\s+/).filter(Boolean);
-          const spokenChunk = buildSpokenText(origChunk);
-          const u = new SpeechSynthesisUtterance(spokenChunk);
-          const voiceObj = availableVoices.find(v => v.voiceURI === sp.voiceURI);
-          if (voiceObj) u.voice = voiceObj;
-          const rate = Math.min(1.6, Math.max(0.6, sp.rate * (library.globalPrefs.ttsRateMult || 1)));
-          u.rate = rate;
-          u.pitch = sp.pitch;
-
-          let gotBoundary = false;
-          let fallbackIdx = 0;
-
-          // Calibrated 400ms fallback timer if browser doesn't fire onboundary
-          clearTimeout(ttsFallbackTimer);
-          const wordMs = Math.max(180, Math.round(380 / rate));
-          const startFallback = () => {
-            ttsFallbackTimer = setTimeout(() => {
-              if (myGen !== ttsSpeakGen || gotBoundary) return;
-              if (fallbackIdx < origChunkWords.length) {
-                highlightWordIndex(chunkWordOffset + fallbackIdx);
-                fallbackIdx++;
-                startFallback();
-              }
-            }, fallbackIdx === 0 ? 400 : wordMs);
-          };
-          startFallback();
-
-          u.onboundary = (ev) => {
-            if (myGen !== ttsSpeakGen) return;
-            if (ev.name === 'word' || typeof ev.charIndex === 'number') {
-              gotBoundary = true;
-              clearTimeout(ttsFallbackTimer);
-              // Proportional mapping back to original word index (handles @pronounce length differences)
-              const ratio = spokenChunk.length > 0 ? Math.min(1, ev.charIndex / spokenChunk.length) : 0;
-              const localIdx = Math.min(origChunkWords.length - 1, Math.floor(ratio * origChunkWords.length));
-              highlightWordIndex(chunkWordOffset + localIdx);
-            }
-          };
-
-          u.onend = () => {
-            clearTimeout(ttsFallbackTimer);
-            chunkWordOffset += origChunkWords.length;
-            speakChunk(cIdx + 1);
-          };
-
-          u.onerror = () => {
-            clearTimeout(ttsFallbackTimer);
-            chunkWordOffset += origChunkWords.length;
-            speakChunk(cIdx + 1);
-          };
-
-          speechSynthesis.speak(u);
-        };
-
-        speakChunk(0);
-      }, 300);
     }
 
     function executeTurnCues(turn) {
@@ -3750,9 +4423,8 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
           if (target) startScreenShare(target, 1);
           else showToast(`Cue [SHARE: ${cue.filename}] — file not uploaded in Tab 3`, 'warn');
         } else if (cue.type === 'slide') {
-          if (activeShare && activeShare.doc.type === 'pdf') {
-            renderPdfPage(cue.page);
-          } else {
+          if (activeShare && activeShare.doc.type === 'pdf') renderPdfPage(cue.page);
+          else {
             const firstPdf = uploadedDocs.find(d => d.type === 'pdf');
             if (firstPdf) startScreenShare(firstPdf, cue.page);
           }
@@ -3772,6 +4444,11 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
     /* ================================================================
        TELEPROMPTER & REHEARSAL CONTROLLER
     ================================================================ */
+    function getSpeakerDisplayName(spId) {
+      if (spId === 'YOU') return state.human.name || 'You';
+      return state.speakers[spId] ? state.speakers[spId].name : spId;
+    }
+
     function renderPrompter() {
       const total = state.turns.length;
       const idx = currentTurnIndex;
@@ -3810,7 +4487,7 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
           typeEl.textContent = 'YOUR TURN · SPEAK LIVE';
           typeEl.className = 'turn-type-label human';
         } else {
-          typeEl.textContent = 'AI SPEAKING';
+          typeEl.textContent = 'AI SPEAKING · CLICK WORD TO JUMP';
           typeEl.className = 'turn-type-label';
         }
 
@@ -3822,9 +4499,22 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
           cuesRow.classList.add('hidden');
         }
 
-        // Render clickable word spans for word-level highlighting
+        // Render .word spans (clickable on AI turns for 0ms mid-sentence jump!)
         const words = (turn.text || '').split(/\s+/).filter(Boolean);
-        $('focus-text').innerHTML = words.map((w, i) => `<span class="tts-word" data-w="${i}">${escapeHtml(w)}</span>`).join(' ');
+        const cls = turn.isHuman ? 'word' : 'word clickable';
+        const focusTextEl = $('focus-text');
+        focusTextEl.innerHTML = words.map((w, i) => `<span class="${cls}" data-w="${i}">${escapeHtml(w)}</span>`).join(' ');
+
+        if (!turn.isHuman) {
+          focusTextEl.querySelectorAll('.word.clickable').forEach(span => {
+            span.addEventListener('click', () => {
+              const wIdx = parseInt(span.dataset.w, 10);
+              speakAITurn(turn, () => {
+                $('prompter-status-text').textContent = 'Ready for next turn';
+              }, wIdx);
+            });
+          });
+        }
 
         const next = state.turns[idx + 1];
         $('focus-next-preview').innerHTML = next
@@ -3832,7 +4522,6 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
           : 'Final turn of script.';
       }
 
-      // Render full script list
       const fullEl = $('prompter-full-view');
       fullEl.innerHTML = state.turns.map((t, i) => `
         <div class="full-turn-item ${i === idx ? 'active' : ''}" data-idx="${i}">
@@ -3852,11 +4541,6 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       if (activeFull) activeFull.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
-    function getSpeakerDisplayName(spId) {
-      if (spId === 'YOU') return state.human.name || 'You';
-      return state.speakers[spId] ? state.speakers[spId].name : spId;
-    }
-
     function goToTurn(index) {
       clearTimeout(rehearsalTimer);
       stopAllTTS();
@@ -3869,7 +4553,6 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
         const turn = state.turns[index];
         executeTurnCues(turn);
         if (!turn.isHuman) {
-          $('prompter-status-text').textContent = `${getSpeakerDisplayName(turn.speakerId)} speaking...`;
           speakAITurn(turn, () => {
             $('prompter-status-text').textContent = 'Ready for next turn';
             if (isRehearsing) {
@@ -3925,6 +4608,7 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       chatMessages = [];
       unreadChatCount = 0;
       reviewMarkers = [];
+      floatingReactions = [];
       $('zoom-chat-messages').innerHTML = '';
       $('zoom-chat-unread').classList.add('hidden');
       meetingStartTime = Date.now();
@@ -3934,10 +4618,10 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
     }
 
     /* ================================================================
-       3-MODE RECORDING ENGINE + PIXEL-ACCURATE CROPPING
+       DIRECT DIGITAL MIXING + 3-MODE RECORDING ENGINE
     ================================================================ */
     function updateCaptureModeHints() {
-      const mode = library.globalPrefs.captureMode || 'tab';
+      const mode = library.globalPrefs.captureMode || 'canvas';
       const showF11 = mode === 'screen' && !document.fullscreenElement;
       $('dir-f11-hint').classList.toggle('hidden', !showF11);
     }
@@ -3952,17 +4636,19 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
         return;
       }
 
-      const mode = library.globalPrefs.captureMode || 'tab';
+      const mode = library.globalPrefs.captureMode || 'canvas';
+      const useBridge = isUsingBridge();
       let capturedDisplay = null;
       let usedNativeCrop = false;
 
-      // 1. Acquire displayStream FIRST (preserving transient user activation — NO requestFullscreen before this!)
+      // 1. Only request getDisplayMedia for 'tab' or 'screen' (Direct Canvas skips it completely!)
+      // When Local Edge-TTS Bridge is active, set audio: false so Windows NEVER throws NotReadableError!
       if (mode === 'tab' || mode === 'screen') {
         try {
           if (mode === 'tab') {
             capturedDisplay = await navigator.mediaDevices.getDisplayMedia({
               video: { displaySurface: 'browser', frameRate: 30 },
-              audio: {
+              audio: useBridge ? false : {
                 echoCancellation: false,
                 noiseSuppression: false,
                 autoGainControl: false,
@@ -3975,8 +4661,8 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
           } else {
             capturedDisplay = await navigator.mediaDevices.getDisplayMedia({
               video: { displaySurface: 'monitor', frameRate: 30 },
-              audio: true,
-              systemAudio: 'include',
+              audio: useBridge ? false : true,
+              ...(useBridge ? {} : { systemAudio: 'include' }),
               selfBrowserSurface: 'include'
             });
           }
@@ -3986,15 +4672,10 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
             return;
           }
           console.error('Screen/Tab capture failed:', err);
-          if (err.name === 'NotReadableError') {
-            showToast(`Screen/System Audio failed (${err.name}: ${err.message}). Try switching to "This Tab (Recommended)" or check Windows sound/headphone settings.`, 'error', 6500);
-          } else {
-            showToast(`Screen/Tab capture failed — ${err.name}: ${err.message}`, 'error', 5500);
-          }
+          showToast(`Screen/Tab capture failed — ${err.name}: ${err.message}. Try Direct Canvas mode.`, 'error', 5500);
           return;
         }
 
-        // Pixel-accurate native Region Capture (CropTarget) when in This Tab mode
         if (mode === 'tab') {
           const vTrack = capturedDisplay.getVideoTracks()[0];
           if ('CropTarget' in window && vTrack && typeof vTrack.cropTo === 'function') {
@@ -4009,18 +4690,16 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
         }
       }
 
-      // 2. Reuse single sharedMicStream (NEVER re-call getUserMedia({ audio }) if live!)
-      let micStream = null;
+      // 2. Resume master AudioContext & reuse single sharedMicStream (NEVER re-call getUserMedia if live!)
+      await ensureStudioAudioCtx();
       try {
-        micStream = await ensureSharedMicStream(library.globalPrefs.selectedMicId, false);
+        await ensureSharedMicStream(library.globalPrefs.selectedMicId, false);
       } catch (micErr) {
         console.error('Microphone capture failed:', micErr);
         showToast(`Microphone error (${micErr.name}: ${micErr.message}). Continuing without mic.`, 'warn', 5000);
       }
 
       displayStream = capturedDisplay;
-
-      // Handle user clicking browser "Stop sharing" button
       if (displayStream) {
         const vt = displayStream.getVideoTracks()[0];
         if (vt) {
@@ -4031,9 +4710,9 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
         }
       }
 
-      // 3. Private 3-2-1 Countdown inside #director-panel before MediaRecorder.start(1000)
+      // 3. Private 3-2-1 Countdown inside #director-panel
       runPreRecordCountdown(() => {
-        beginMediaRecording(mode, displayStream, micStream, usedNativeCrop);
+        beginMediaRecording(mode, displayStream, usedNativeCrop);
       });
     }
 
@@ -4069,7 +4748,8 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       showToast('Countdown cancelled', 'info', 1800);
     }
 
-    async function beginMediaRecording(mode, dispStream, micStream, usedNativeCrop) {
+    async function beginMediaRecording(mode, dispStream, usedNativeCrop) {
+      await ensureStudioAudioCtx();
       const is1080 = library.globalPrefs.quality === '1080p';
       const W = is1080 ? 1920 : 1280;
       const H = is1080 ? 1080 : 720;
@@ -4086,37 +4766,16 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
         recCaptureVideo.muted = true;
         recCaptureVideo.playsInline = true;
         try { await recCaptureVideo.play(); } catch (_) {}
+
+        // Only mix displayStream audio in Browser Preview mode (Bridge mode mixes AI digitally via aiMasterGain!)
+        if (!isUsingBridge() && dispStream.getAudioTracks().length > 0) {
+          tempSysSourceNode = studioAudioCtx.createMediaStreamSource(dispStream);
+          tempSysGainNode = studioAudioCtx.createGain();
+          tempSysGainNode.gain.value = library.globalPrefs.aiGain ?? 1.0;
+          tempSysSourceNode.connect(tempSysGainNode).connect(recordAudioDest);
+        }
       }
 
-      // Build temporary recording AudioContext mixer (reusing sharedMicStream safely)
-      const AC = window.AudioContext || window.webkitAudioContext;
-      recAudioCtx = new AC();
-      const dest = recAudioCtx.createMediaStreamDestination();
-
-      // Keep audio track alive even if muted
-      const silentOsc = recAudioCtx.createOscillator();
-      const silentGain = recAudioCtx.createGain();
-      silentGain.gain.value = 0.00001;
-      silentOsc.connect(silentGain).connect(dest);
-      silentOsc.start();
-
-      if (micStream && micStream.getAudioTracks().some(t => t.readyState === 'live')) {
-        const micSrc = recAudioCtx.createMediaStreamSource(micStream);
-        const micGainNode = recAudioCtx.createGain();
-        micGainNode.gain.value = isMicMuted ? 0 : (library.globalPrefs.micGain ?? 1.0);
-        micSrc.connect(micGainNode).connect(dest);
-        recAudioCtx._micGainNode = micGainNode;
-      }
-
-      if (dispStream && dispStream.getAudioTracks().length > 0) {
-        const sysSrc = recAudioCtx.createMediaStreamSource(dispStream);
-        const sysGainNode = recAudioCtx.createGain();
-        sysGainNode.gain.value = library.globalPrefs.sysGain ?? 1.0;
-        sysSrc.connect(sysGainNode).connect(dest);
-        recAudioCtx._sysGainNode = sysGainNode;
-      }
-
-      // Start 30fps canvas draw loop
       const drawFrame = () => {
         if (!isRecording) return;
         if (mode === 'canvas') {
@@ -4130,10 +4789,9 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       const canvasStream = recCanvas.captureStream(30);
       const combinedStream = new MediaStream([
         ...canvasStream.getVideoTracks(),
-        ...dest.stream.getAudioTracks()
+        ...recordAudioDest.stream.getAudioTracks()
       ]);
 
-      // Try candidate MIME types in try/catch loop
       let recorder = null;
       let chosenMime = '';
       for (const mime of MIME_CANDIDATES) {
@@ -4190,7 +4848,7 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
     }
 
     function drawCroppedDisplayFrame(ctx, W, H, mode, dispStream, usedNativeCrop) {
-      ctx.fillStyle = '#111113';
+      ctx.fillStyle = '#1a1a1a';
       ctx.fillRect(0, 0, W, H);
       if (!recCaptureVideo || recCaptureVideo.videoWidth === 0) return;
 
@@ -4198,7 +4856,6 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       const vh = recCaptureVideo.videoHeight;
 
       if (usedNativeCrop) {
-        // Native CropTarget already cropped to #zoom-stage; aspect-fit cleanly onto 16:9 canvas
         const scale = Math.min(W / vw, H / vh);
         const dw = vw * scale;
         const dh = vh * scale;
@@ -4211,9 +4868,7 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       const surface = vTrack && vTrack.getSettings ? vTrack.getSettings().displaySurface : '';
 
       let sx, sy, sw, sh;
-
       if (mode === 'tab' || surface === 'browser') {
-        // Tab capture frames ONLY the inner viewport (0,0) to (innerWidth, innerHeight) with zero OS chrome
         const scaleX = vw / window.innerWidth;
         const scaleY = vh / window.innerHeight;
         sx = Math.max(0, rect.left * scaleX);
@@ -4221,7 +4876,6 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
         sw = Math.min(vw - sx, rect.width * scaleX);
         sh = Math.min(vh - sy, rect.height * scaleY);
       } else {
-        // Entire Screen capture: account for browser chrome & window offsets when not fullscreen
         const dpr = window.devicePixelRatio || 1;
         const isFull = !!document.fullscreenElement || window.innerHeight >= screen.height - 4;
         const chromeTop = isFull ? 0 : Math.max(0, window.outerHeight - window.innerHeight);
@@ -4242,35 +4896,39 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       }
     }
 
+    /* ================================================================
+       AUTHENTIC 1:1 DIRECT CANVAS ZOOM RENDERER (30FPS)
+    ================================================================ */
     function drawDirectCanvasFrame(ctx, W, H) {
-      ctx.fillStyle = '#111113';
+      const s = H / 720; // Scale factor (1.0 at 720p, 1.5 at 1080p)
+      ctx.fillStyle = '#1a1a1a';
       ctx.fillRect(0, 0, W, H);
 
-      const topPad = Math.round(H * 0.06);
-      const botBarH = Math.round(H * 0.085);
-      const pad = Math.round(W * 0.012);
+      const topPad = Math.round(44 * s);
+      const botBarH = Math.round(60 * s);
+      const pad = Math.round(14 * s);
       const mainH = H - topPad - botBarH - pad;
 
       const participants = [
         { id: 'YOU', name: `${state.human.name} (You)`, role: state.human.role, color: state.human.color, isHuman: true },
-        ...Object.values(state.speakers).map(s => ({ ...s, isHuman: false }))
+        ...Object.values(state.speakers).map(sp => ({ ...sp, isHuman: false }))
       ];
 
       if (activeShare) {
-        // Share area left + filmstrip right
-        const stripW = Math.round(W * 0.19);
+        // Zoom Share Screen Layout: ~80% left content + ~20% right filmstrip
+        const stripW = Math.round(W * 0.20);
         const shareW = W - stripW - pad * 3;
         const shareX = pad;
         const shareY = topPad;
 
-        ctx.fillStyle = '#1b1b1e';
-        roundRect(ctx, shareX, shareY, shareW, mainH, 8);
+        ctx.fillStyle = '#222225';
+        roundRect(ctx, shareX, shareY, shareW, mainH, 8 * s);
         ctx.fill();
 
         if (activeShare.doc.type === 'pdf') {
           const pdfC = $('share-pdf-canvas');
           if (pdfC && pdfC.width > 0) {
-            const sc = Math.min((shareW - 16) / pdfC.width, (mainH - 16) / pdfC.height);
+            const sc = Math.min((shareW - 16 * s) / pdfC.width, (mainH - 16 * s) / pdfC.height);
             const dw = pdfC.width * sc;
             const dh = pdfC.height * sc;
             ctx.drawImage(pdfC, shareX + (shareW - dw) / 2, shareY + (mainH - dh) / 2, dw, dh);
@@ -4278,34 +4936,46 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
         } else if (activeShare.doc.type === 'image' && activeShare.doc.imgEl) {
           const img = activeShare.doc.imgEl;
           if (img.naturalWidth > 0) {
-            const sc = Math.min((shareW - 16) / img.naturalWidth, (mainH - 16) / img.naturalHeight);
+            const sc = Math.min((shareW - 16 * s) / img.naturalWidth, (mainH - 16 * s) / img.naturalHeight);
             const dw = img.naturalWidth * sc;
             const dh = img.naturalHeight * sc;
             ctx.drawImage(img, shareX + (shareW - dw) / 2, shareY + (mainH - dh) / 2, dw, dh);
           }
-        } else {
-          ctx.fillStyle = '#ffffff';
-          roundRect(ctx, shareX + 16, shareY + 16, shareW - 32, mainH - 32, 6);
-          ctx.fill();
-          ctx.fillStyle = '#18181b';
-          ctx.font = `600 ${Math.round(H * 0.028)}px sans-serif`;
-          ctx.fillText(activeShare.doc.name, shareX + 40, shareY + 64);
-          ctx.font = `400 ${Math.round(H * 0.02)}px sans-serif`;
-          ctx.fillStyle = '#52525b';
-          ctx.fillText('Document shared in meeting', shareX + 40, shareY + 98);
+        } else if (activeShare.doc.type === 'docx') {
+          drawDocxPageOnCanvas(ctx, activeShare.doc, shareX + 14 * s, shareY + 14 * s, shareW - 28 * s, mainH - 28 * s, s);
         }
 
-        // Right filmstrip tiles
-        const tileH = Math.floor((mainH - (participants.length - 1) * 8) / participants.length);
+        // Top-center green "You are screen sharing" pill
+        const bannerText = `You are screen sharing — ${activeShare.doc.name}`;
+        ctx.font = `500 ${Math.round(12 * s)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+        const bw = Math.min(shareW - 40 * s, ctx.measureText(bannerText).width + 26 * s);
+        const stopW = Math.round(78 * s);
+        const bx = shareX + (shareW - (bw + stopW)) / 2;
+        const by = Math.round(8 * s);
+        const bh = Math.round(26 * s);
+        ctx.fillStyle = '#1f8b4c';
+        roundRect(ctx, bx, by, bw, bh, 5 * s);
+        ctx.fill();
+        ctx.fillStyle = '#e02828';
+        roundRect(ctx, bx + bw - 4 * s, by, stopW + 4 * s, bh, 5 * s);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(bannerText, bx + 12 * s, by + 17 * s);
+        ctx.font = `600 ${Math.round(12 * s)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+        ctx.fillText('Stop Share', bx + bw + 8 * s, by + 17 * s);
+
+        // Right participant filmstrip
+        const gap = Math.round(8 * s);
+        const tileH = Math.floor((mainH - (participants.length - 1) * gap) / participants.length);
         participants.forEach((p, idx) => {
-          drawParticipantTileOnCanvas(ctx, p, shareX + shareW + pad, shareY + idx * (tileH + 8), stripW, tileH, H);
+          drawParticipantTileOnCanvas(ctx, p, shareX + shareW + pad, shareY + idx * (tileH + gap), stripW, tileH, s);
         });
       } else {
-        // Gallery Grid
+        // Responsive Gallery Grid (2-6+ tiles)
         const n = participants.length;
         const cols = n === 1 ? 1 : n <= 4 ? 2 : 3;
         const rows = Math.ceil(n / cols);
-        const gap = 10;
+        const gap = Math.round(10 * s);
         const tileW = Math.floor((W - pad * 2 - gap * (cols - 1)) / cols);
         const tileH = Math.floor((mainH - gap * (rows - 1)) / rows);
 
@@ -4314,55 +4984,204 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
           const c = idx % cols;
           const x = pad + c * (tileW + gap);
           const y = topPad + r * (tileH + gap);
-          drawParticipantTileOnCanvas(ctx, p, x, y, tileW, tileH, H);
+          drawParticipantTileOnCanvas(ctx, p, x, y, tileW, tileH, s);
         });
       }
 
-      // Top overlay: Recording... + Meeting Title + Timer
-      ctx.fillStyle = 'rgba(20,20,22,0.85)';
-      roundRect(ctx, pad, Math.round(H * 0.012), 116, 26, 5);
+      // Top-left Zoom pills: Security Shield + Info + Pulsing Recording... + Title/Timer
+      const pillY = Math.round(9 * s);
+      const pillH = Math.round(26 * s);
+      let px = pad;
+
+      // Green Shield pill
+      ctx.fillStyle = 'rgba(20, 20, 22, 0.86)';
+      roundRect(ctx, px, pillY, Math.round(28 * s), pillH, 5 * s);
       ctx.fill();
-      ctx.fillStyle = '#e02828';
+      ctx.fillStyle = '#22c55e';
       ctx.beginPath();
-      ctx.arc(pad + 15, Math.round(H * 0.012) + 13, 4.5, 0, Math.PI * 2);
+      ctx.moveTo(px + 14 * s, pillY + 6 * s);
+      ctx.lineTo(px + 20 * s, pillY + 9 * s);
+      ctx.lineTo(px + 20 * s, pillY + 14 * s);
+      ctx.quadraticCurveTo(px + 20 * s, pillY + 19 * s, px + 14 * s, pillY + 21 * s);
+      ctx.quadraticCurveTo(px + 8 * s, pillY + 19 * s, px + 8 * s, pillY + 14 * s);
+      ctx.lineTo(px + 8 * s, pillY + 9 * s);
+      ctx.closePath();
+      ctx.fill();
+      px += Math.round(35 * s);
+
+      // Info pill
+      ctx.fillStyle = 'rgba(20, 20, 22, 0.86)';
+      roundRect(ctx, px, pillY, Math.round(26 * s), pillH, 5 * s);
+      ctx.fill();
+      ctx.strokeStyle = '#d4d4d8';
+      ctx.lineWidth = 1.4 * s;
+      ctx.beginPath();
+      ctx.arc(px + 13 * s, pillY + 13 * s, 6.5 * s, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#d4d4d8';
+      ctx.font = `700 ${Math.round(10 * s)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('i', px + 13 * s, pillY + 16.5 * s);
+      ctx.textAlign = 'start';
+      px += Math.round(33 * s);
+
+      // Pulsing red Recording... pill
+      const recPulseAlpha = 0.5 + 0.5 * Math.sin(performance.now() / 320);
+      ctx.fillStyle = 'rgba(20, 20, 22, 0.86)';
+      const recW = Math.round(112 * s);
+      roundRect(ctx, px, pillY, recW, pillH, 5 * s);
+      ctx.fill();
+      ctx.fillStyle = `rgba(224, 40, 40, ${0.4 + 0.6 * recPulseAlpha})`;
+      ctx.beginPath();
+      ctx.arc(px + 15 * s, pillY + 13 * s, 4.5 * s, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#f4f4f5';
-      ctx.font = '500 13px sans-serif';
-      ctx.fillText('Recording...', pad + 27, Math.round(H * 0.012) + 17);
+      ctx.font = `500 ${Math.round(12 * s)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.fillText('Recording...', px + 26 * s, pillY + 17 * s);
+      px += recW + Math.round(7 * s);
 
-      const titleText = `${state.meta.meeting || state.meta.title || 'Zoom Meeting'}  |  ${$('zoom-timer').textContent}`;
-      ctx.fillStyle = 'rgba(20,20,22,0.85)';
-      const titleW = Math.min(W * 0.45, ctx.measureText(titleText).width + 24);
-      roundRect(ctx, pad + 124, Math.round(H * 0.012), titleW, 26, 5);
+      // Title + Timer pill
+      const titleStr = `${state.meta.meeting || state.meta.title || 'Zoom Meeting'}  |  ${$('zoom-timer').textContent}`;
+      const titleW = Math.min(W * 0.42, ctx.measureText(titleStr).width + 22 * s);
+      ctx.fillStyle = 'rgba(20, 20, 22, 0.86)';
+      roundRect(ctx, px, pillY, titleW, pillH, 5 * s);
       ctx.fill();
       ctx.fillStyle = '#e4e4e7';
-      ctx.fillText(titleText, pad + 136, Math.round(H * 0.012) + 17);
+      ctx.fillText(titleStr, px + 11 * s, pillY + 17 * s);
 
-      // Bottom Zoom toolbar silhouette
-      ctx.fillStyle = '#141416';
-      ctx.fillRect(0, H - botBarH, W, botBarH);
-      ctx.fillStyle = 'rgba(255,255,255,0.06)';
-      ctx.fillRect(0, H - botBarH, W, 1);
-      ctx.fillStyle = '#a1a1aa';
-      ctx.font = '500 12px sans-serif';
-      ctx.fillText(isMicMuted ? 'Unmute' : 'Mute', 24, H - botBarH / 2 + 5);
-      ctx.fillText(isCamOff ? 'Start Video' : 'Stop Video', 92, H - botBarH / 2 + 5);
-      ctx.fillStyle = '#e02828';
-      roundRect(ctx, W - 76, H - botBarH + (botBarH - 28) / 2, 56, 28, 5);
+      // Top-right View pill
+      const viewW = Math.round(68 * s);
+      const vx = W - pad - viewW;
+      ctx.fillStyle = 'rgba(20, 20, 22, 0.86)';
+      roundRect(ctx, vx, pillY, viewW, pillH, 5 * s);
       ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.font = '600 12px sans-serif';
-      ctx.fillText('End', W - 59, H - botBarH / 2 + 4);
+      ctx.strokeStyle = '#e4e4e7';
+      ctx.lineWidth = 1.3 * s;
+      ctx.strokeRect(vx + 10 * s, pillY + 8 * s, 4.5 * s, 4.5 * s);
+      ctx.strokeRect(vx + 16.5 * s, pillY + 8 * s, 4.5 * s, 4.5 * s);
+      ctx.strokeRect(vx + 10 * s, pillY + 14.5 * s, 4.5 * s, 4.5 * s);
+      ctx.strokeRect(vx + 16.5 * s, pillY + 14.5 * s, 4.5 * s, 4.5 * s);
+      ctx.fillStyle = '#e4e4e7';
+      ctx.fillText('View', vx + 28 * s, pillY + 17 * s);
+
+      // Floating [REACT] emojis
+      const now = performance.now();
+      floatingReactions = floatingReactions.filter(r => now - r.startMs < 2600);
+      floatingReactions.forEach(r => {
+        const prog = (now - r.startMs) / 2600;
+        const alpha = prog < 0.15 ? prog / 0.15 : 1 - (prog - 0.15) / 0.85;
+        const rx = r.xFrac * W;
+        const ry = (H - botBarH - 20 * s) - prog * 180 * s;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.font = `${Math.round(32 * s)}px sans-serif`;
+        ctx.fillText(r.emoji, rx, ry);
+        ctx.restore();
+      });
+
+      // Authentic Zoom Bottom Toolbar
+      const barY = H - botBarH;
+      ctx.fillStyle = '#141416';
+      ctx.fillRect(0, barY, W, botBarH);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.fillRect(0, barY, W, 1);
+
+      const drawCtrl = (cx, label, color, badgeText) => {
+        ctx.fillStyle = color || '#d4d4d8';
+        ctx.font = `500 ${Math.round(11 * s)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText(label, cx, barY + Math.round(45 * s));
+        // Minimal crisp icon indicator above label
+        ctx.strokeStyle = color || '#d4d4d8';
+        ctx.lineWidth = 1.6 * s;
+        ctx.beginPath();
+        ctx.arc(cx, barY + Math.round(21 * s), 7 * s, 0, Math.PI * 2);
+        ctx.stroke();
+        if (badgeText) {
+          ctx.fillStyle = '#e02828';
+          roundRect(ctx, cx + 8 * s, barY + 8 * s, 18 * s, 14 * s, 7 * s);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.font = `600 ${Math.round(9.5 * s)}px sans-serif`;
+          ctx.fillText(badgeText, cx + 17 * s, barY + 18 * s);
+        }
+        ctx.textAlign = 'start';
+      };
+
+      drawCtrl(Math.round(46 * s), isMicMuted ? 'Unmute' : 'Mute', isMicMuted ? '#f87171' : '#d4d4d8');
+      drawCtrl(Math.round(118 * s), isCamOff ? 'Start Video' : 'Stop Video', isCamOff ? '#f87171' : '#d4d4d8');
+
+      const midX = W / 2;
+      drawCtrl(midX - Math.round(145 * s), 'Security', '#d4d4d8');
+      drawCtrl(midX - Math.round(68 * s), `Participants ${participants.length}`, '#d4d4d8');
+      drawCtrl(midX + Math.round(14 * s), 'Chat', '#d4d4d8', unreadChatCount > 0 ? String(unreadChatCount) : '');
+      drawCtrl(midX + Math.round(88 * s), activeShare ? 'Stop Share' : 'Share Screen', '#22c55e');
+      drawCtrl(midX + Math.round(166 * s), 'Reactions', '#d4d4d8');
+
+      // Red End button
+      const endW = Math.round(62 * s);
+      const endH = Math.round(30 * s);
+      ctx.fillStyle = '#e02828';
+      roundRect(ctx, W - pad - endW, barY + (botBarH - endH) / 2, endW, endH, 6 * s);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `600 ${Math.round(12.5 * s)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('End', W - pad - endW / 2, barY + botBarH / 2 + 4 * s);
+      ctx.textAlign = 'start';
     }
 
-    function drawParticipantTileOnCanvas(ctx, p, x, y, w, h, H) {
+    function drawDocxPageOnCanvas(ctx, doc, x, y, w, h, s) {
+      ctx.save();
+      roundRect(ctx, x, y, w, h, 6 * s);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.clip();
+
+      const margin = Math.round(30 * s);
+      let cy = y + margin + Math.round(14 * s);
+      const maxW = w - margin * 2;
+
+      ctx.fillStyle = '#09090b';
+      ctx.font = `700 ${Math.round(18 * s)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.fillText(doc.name, x + margin, cy);
+      cy += Math.round(28 * s);
+
+      const blocks = doc.plainBlocks || [];
+      for (const b of blocks) {
+        if (cy > y + h - margin) break;
+        ctx.fillStyle = b.isHeading ? '#18181b' : '#3f3f46';
+        ctx.font = `${b.isHeading ? '600' : '400'} ${Math.round((b.isHeading ? 15 : 13) * s)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+        const words = b.text.split(/\s+/);
+        let line = '';
+        for (const wd of words) {
+          const test = line ? line + ' ' + wd : wd;
+          if (ctx.measureText(test).width > maxW && line) {
+            ctx.fillText(line, x + margin, cy);
+            cy += Math.round((b.isHeading ? 21 : 19) * s);
+            line = wd;
+            if (cy > y + h - margin) break;
+          } else {
+            line = test;
+          }
+        }
+        if (line && cy <= y + h - margin) {
+          ctx.fillText(line, x + margin, cy);
+          cy += Math.round((b.isHeading ? 24 : 22) * s);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawParticipantTileOnCanvas(ctx, p, x, y, w, h, s) {
       const speaking = p.isHuman
         ? document.querySelector('.zoom-tile[data-id="YOU"]')?.classList.contains('speaking')
         : speakerMicState[p.id] === 'speaking';
+      const muted = p.isHuman ? isMicMuted : speakerMicState[p.id] === 'muted';
 
       ctx.save();
-      roundRect(ctx, x, y, w, h, 8);
-      ctx.fillStyle = '#1b1b1e';
+      roundRect(ctx, x, y, w, h, 8 * s);
+      ctx.fillStyle = '#232326';
       ctx.fill();
       ctx.clip();
 
@@ -4381,13 +5200,13 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
           ctx.restore();
         }
       } else {
-        const r = Math.max(22, Math.min(w, h) * 0.16);
+        const r = Math.max(20 * s, Math.min(w, h) * 0.16);
         ctx.fillStyle = p.color || '#0E71EB';
         ctx.beginPath();
         ctx.arc(x + w / 2, y + h / 2, r, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#ffffff';
-        ctx.font = `600 ${Math.round(r * 0.72)}px sans-serif`;
+        ctx.font = `600 ${Math.round(r * 0.72)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(getInitials(p.name), x + w / 2, y + h / 2);
@@ -4395,21 +5214,35 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
         ctx.textBaseline = 'alphabetic';
       }
 
-      // Name tag
+      // Bottom-left translucent name tag + live mute/speaking mic dot
       const label = p.role ? `${p.name} · ${p.role}` : p.name;
-      ctx.font = `500 ${Math.max(11, Math.round(H * 0.017))}px sans-serif`;
-      const tw = Math.min(w - 20, ctx.measureText(label).width + 18);
+      ctx.font = `500 ${Math.round(12 * s)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      const showMicDot = muted || speaking;
+      const dotSpace = showMicDot ? Math.round(14 * s) : 0;
+      const tw = Math.min(w - 16 * s, ctx.measureText(label).width + 18 * s + dotSpace);
+      const tagH = Math.round(23 * s);
+      const tagX = x + Math.round(8 * s);
+      const tagY = y + h - tagH - Math.round(8 * s);
+
       ctx.fillStyle = 'rgba(15, 15, 16, 0.78)';
-      roundRect(ctx, x + 8, y + h - 30, tw, 22, 4);
+      roundRect(ctx, tagX, tagY, tw, tagH, 4 * s);
       ctx.fill();
+
+      if (showMicDot) {
+        ctx.fillStyle = muted ? '#f87171' : '#22c55e';
+        ctx.beginPath();
+        ctx.arc(tagX + 10 * s, tagY + tagH / 2, 3.6 * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       ctx.fillStyle = '#f4f4f5';
-      ctx.fillText(label, x + 16, y + h - 15);
+      ctx.fillText(label, tagX + 9 * s + dotSpace, tagY + Math.round(15.5 * s));
       ctx.restore();
 
       if (speaking) {
         ctx.strokeStyle = '#22c55e';
-        ctx.lineWidth = 3;
-        roundRect(ctx, x + 1.5, y + 1.5, w - 3, h - 3, 8);
+        ctx.lineWidth = Math.max(2.5, 3 * s);
+        roundRect(ctx, x + 1.5, y + 1.5, w - 3, h - 3, 8 * s);
         ctx.stroke();
       }
     }
@@ -4436,18 +5269,22 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
     }
 
     function cleanupRecordingTransientResources() {
-      // ONLY stop displayStream and temporary recording AudioContext — NEVER stop sharedMicStream or localCamStream!
+      // ONLY stop displayStream & temporary browser-preview sys nodes — NEVER stop sharedMicStream, localCamStream, or studioAudioCtx!
       if (displayStream) {
         displayStream.getTracks().forEach(t => t.stop());
         displayStream = null;
       }
+      if (tempSysSourceNode) {
+        try { tempSysSourceNode.disconnect(); } catch (_) {}
+        tempSysSourceNode = null;
+      }
+      if (tempSysGainNode) {
+        try { tempSysGainNode.disconnect(); } catch (_) {}
+        tempSysGainNode = null;
+      }
       if (recCaptureVideo) {
         recCaptureVideo.srcObject = null;
         recCaptureVideo = null;
-      }
-      if (recAudioCtx) {
-        try { recAudioCtx.close(); } catch (_) {}
-        recAudioCtx = null;
       }
       $('zoom-rec-badge').classList.add('hidden');
       $('btn-record').classList.remove('recording');
@@ -4465,10 +5302,7 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
         const sentences = (t.text || '').split(/(?<=[.!?])\s+/);
         sentences.forEach(s => {
           if (/\b(will|action|send|issue|confirm|deliver|update|follow up|by\s+(monday|tuesday|wednesday|thursday|friday|next|end of))/i.test(s)) {
-            actions.push({
-              owner: getSpeakerDisplayName(t.speakerId),
-              text: s.trim()
-            });
+            actions.push({ owner: getSpeakerDisplayName(t.speakerId), text: s.trim() });
           }
         });
       });
@@ -4491,39 +5325,30 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       if (state.meta.title) lines.push(`Assessment: ${state.meta.title}`);
       lines.push(`Date: ${dateStr}`);
       lines.push('');
-
       lines.push('ATTENDEES');
       attendees.forEach(a => lines.push(`- ${a}`));
       lines.push('');
-
       lines.push('DISCUSSION SUMMARY');
       state.turns.filter(t => !t.isDisclosure).forEach(t => {
         lines.push(`- ${getSpeakerDisplayName(t.speakerId)}: ${t.text}`);
       });
       lines.push('');
-
       lines.push('ACTION ITEMS');
       if (actions.length) {
         actions.forEach(a => lines.push(`- ${a.text} — Owner: ${a.owner} — Due Date: As agreed`));
       } else {
         lines.push('- Review meeting notes and confirm follow-up dates — Owner: All Attendees — Due Date: Next session');
       }
-
       if (state.checks.length) {
         lines.push('');
         lines.push('ASSESSMENT CHECKLIST');
-        state.checks.forEach((c, i) => {
-          const mark = state.checkDone[i] ? '[Done]' : '[ ]';
-          lines.push(`- ${mark} ${c}`);
-        });
+        state.checks.forEach((c, i) => lines.push(`- ${state.checkDone[i] ? '[Done]' : '[ ]'} ${c}`));
       }
-
       if (reviewMarkers.length) {
         lines.push('');
         lines.push('REVIEW MARKERS');
         reviewMarkers.forEach(m => lines.push(`- ${formatMMSS(m.timeSec)} — ${m.label}`));
       }
-
       return lines.join('\n');
     }
 
@@ -4575,7 +5400,7 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       try {
         await navigator.clipboard.writeText(generateCleanMinutesText());
         showToast('Clean Meeting Minutes copied to clipboard', 'success');
-      } catch (e) {
+      } catch (_) {
         showToast('Clipboard blocked — use Download Minutes (.md)', 'warn');
       }
     }
@@ -4584,7 +5409,7 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       try {
         await navigator.clipboard.writeText(generateMarkdownMinutes());
         showToast('Markdown Meeting Minutes copied to clipboard', 'success');
-      } catch (e) {
+      } catch (_) {
         showToast('Clipboard blocked — use Download Minutes (.md)', 'warn');
       }
     }
@@ -4611,7 +5436,7 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       const mb = lastRecordingBlob ? (lastRecordingBlob.size / (1024 * 1024)).toFixed(2) : '0.00';
       $('rep-size').textContent = `${mb} MB`;
       $('rep-format').textContent = lastRecordingMeta.mime.includes('mp4') ? 'MP4' : 'WebM';
-      const modeNames = { tab: 'This Tab', screen: 'Entire Screen', canvas: 'Direct Canvas' };
+      const modeNames = { canvas: 'Direct Canvas', tab: 'This Tab', screen: 'Entire Screen' };
       $('rep-mode').textContent = modeNames[lastRecordingMeta.mode] || lastRecordingMeta.mode;
 
       const mWrap = $('rep-markers-wrap');
@@ -4649,7 +5474,6 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
     };
 
     function renderStudioPopovers() {
-      // Checklist
       const doneCount = state.checks.filter((_, i) => state.checkDone[i]).length;
       $('pop-check-badge').textContent = state.checks.length ? `(${doneCount}/${state.checks.length})` : '';
       const cl = $('pop-checklist-items');
@@ -4671,7 +5495,6 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
         });
       });
 
-      // Backchannels
       const spSel = $('backchannel-speaker');
       const aiList = Object.values(state.speakers);
       spSel.innerHTML = aiList.length
@@ -4708,8 +5531,10 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       renderStudioPopovers();
       renderPrompter();
       updateCaptureModeHints();
+      updateBridgeStatusUI();
+      updateCacheBadges();
 
-      // Start camera & shared mic if not already live
+      await ensureStudioAudioCtx();
       if (!localCamStream) startCameraStream(library.globalPrefs.selectedCamId);
       try {
         await ensureSharedMicStream(library.globalPrefs.selectedMicId, false);
@@ -4739,16 +5564,18 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
 
     function applyGlobalPrefsToUI() {
       const p = library.globalPrefs;
-      $('select-capture-mode').value = p.captureMode || 'tab';
+      $('select-voice-engine').value = p.voiceEngine || 'bridge';
+      $('input-bridge-url').value = p.bridgeUrl || 'http://127.0.0.1:8765';
+      $('select-capture-mode').value = p.captureMode || 'canvas';
       $('select-quality').value = p.quality || '720p';
       $('select-layout').value = p.layout || 'top';
       $('cam-zoom-range').value = p.camZoom || 1;
       $('cam-pan-range').value = p.camPanY || 0;
       $('mix-mic-gain').value = p.micGain ?? 1;
-      $('mix-sys-gain').value = p.sysGain ?? 1;
+      $('mix-ai-gain').value = p.aiGain ?? 1;
       $('mix-tts-rate').value = p.ttsRateMult ?? 1;
       $('mix-mic-val').textContent = Math.round((p.micGain ?? 1) * 100) + '%';
-      $('mix-sys-val').textContent = Math.round((p.sysGain ?? 1) * 100) + '%';
+      $('mix-ai-val').textContent = Math.round((p.aiGain ?? 1) * 100) + '%';
       $('mix-rate-val').textContent = (p.ttsRateMult ?? 1).toFixed(2) + 'x';
 
       const studio = $('view-studio');
@@ -4756,6 +5583,7 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       studio.classList.toggle('layout-side', p.layout === 'side');
       applyCamTransform();
       updateCaptureModeHints();
+      updateBridgeStatusUI();
     }
 
     /* ================================================================
@@ -4771,6 +5599,30 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
           $('tab-' + btn.dataset.tab).classList.add('active');
         });
       });
+
+      // Voice Engine controls (Tab 2 + Studio)
+      $('select-voice-engine').addEventListener('change', e => {
+        library.globalPrefs.voiceEngine = e.target.value;
+        if (e.target.value === 'bridge') {
+          library.globalPrefs.captureMode = 'canvas';
+          $('select-capture-mode').value = 'canvas';
+        }
+        saveLibrary();
+        autoAssignVoices(false);
+        renderCastTable();
+        updateBridgeStatusUI();
+        updateCaptureModeHints();
+      });
+
+      $('input-bridge-url').addEventListener('change', e => {
+        library.globalPrefs.bridgeUrl = e.target.value.trim() || 'http://127.0.0.1:8765';
+        saveLibrary();
+        checkBridgeHealthAndVoices(false);
+      });
+
+      $('btn-bridge-reconnect').addEventListener('click', () => checkBridgeHealthAndVoices(false));
+      $('btn-tab2-pregen').addEventListener('click', preGenerateAllAILines);
+      $('btn-studio-pregen').addEventListener('click', preGenerateAllAILines);
 
       // Project Switcher dropdown
       $('btn-project-switcher').addEventListener('click', e => {
@@ -4849,11 +5701,7 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
 
       $('btn-export-json').addEventListener('click', () => {
         syncStateToActiveProject();
-        const payload = {
-          rawScript: state.rawScript,
-          speakers: state.speakers,
-          checkDone: state.checkDone
-        };
+        const payload = { rawScript: state.rawScript, speakers: state.speakers, checkDone: state.checkDone };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -4891,14 +5739,16 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       $('meta-meeting').addEventListener('input', e => updateScriptDirective('meeting', e.target.value.trim()));
       $('meta-disclosure').addEventListener('input', e => updateScriptDirective('disclosure', e.target.value.trim()));
       $('btn-auto-voices').addEventListener('click', () => {
-        autoFillMissingVoices(true);
+        autoAssignVoices(true);
         renderCastTable();
+        updateCacheBadges();
         scheduleSave();
-        showToast('Assigned adult natural voices', 'success');
+        showToast('Assigned distinct adult Australian voices', 'success');
       });
 
       // Tab 3 Camera, Mic & Slides
       $('btn-enable-av').addEventListener('click', async () => {
+        await ensureStudioAudioCtx();
         await startCameraStream(library.globalPrefs.selectedCamId);
         try {
           await ensureSharedMicStream(library.globalPrefs.selectedMicId, false);
@@ -4956,7 +5806,6 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
         applyGlobalPrefsToUI();
       });
 
-      // Document dropzone
       const dz = $('doc-dropzone');
       dz.addEventListener('click', () => $('input-upload-docs').click());
       dz.addEventListener('dragover', e => { e.preventDefault(); dz.style.borderColor = 'var(--accent)'; });
@@ -5012,25 +5861,27 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       $('btn-pop-back').addEventListener('click', () => togglePopover('pop-backchannels'));
       $('btn-pop-mixer').addEventListener('click', () => togglePopover('pop-mixer'));
 
-      // Mixer sliders
+      // Live Mixer sliders wired directly to studioAudioCtx gain nodes
       $('mix-mic-gain').addEventListener('input', e => {
         const v = parseFloat(e.target.value);
         library.globalPrefs.micGain = v;
         $('mix-mic-val').textContent = Math.round(v * 100) + '%';
-        if (recAudioCtx && recAudioCtx._micGainNode && !isMicMuted) recAudioCtx._micGainNode.gain.value = v;
+        if (micGainNode && !isMicMuted) micGainNode.gain.value = v;
         saveLibrary();
       });
-      $('mix-sys-gain').addEventListener('input', e => {
+      $('mix-ai-gain').addEventListener('input', e => {
         const v = parseFloat(e.target.value);
-        library.globalPrefs.sysGain = v;
-        $('mix-sys-val').textContent = Math.round(v * 100) + '%';
-        if (recAudioCtx && recAudioCtx._sysGainNode) recAudioCtx._sysGainNode.gain.value = v;
+        library.globalPrefs.aiGain = v;
+        $('mix-ai-val').textContent = Math.round(v * 100) + '%';
+        if (aiMasterGain) aiMasterGain.gain.value = v;
+        if (tempSysGainNode) tempSysGainNode.gain.value = v;
         saveLibrary();
       });
       $('mix-tts-rate').addEventListener('input', e => {
         const v = parseFloat(e.target.value);
         library.globalPrefs.ttsRateMult = v;
         $('mix-rate-val').textContent = v.toFixed(2) + 'x';
+        updateCacheBadges();
         saveLibrary();
       });
 
@@ -5054,9 +5905,7 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
         isMicMuted = !isMicMuted;
         $('label-zoom-mute').textContent = isMicMuted ? 'Unmute' : 'Mute';
         $('btn-zoom-mute').classList.toggle('active-red', isMicMuted);
-        if (recAudioCtx && recAudioCtx._micGainNode) {
-          recAudioCtx._micGainNode.gain.value = isMicMuted ? 0 : (library.globalPrefs.micGain ?? 1.0);
-        }
+        if (micGainNode) micGainNode.gain.value = isMicMuted ? 0 : (library.globalPrefs.micGain ?? 1.0);
       });
 
       $('btn-zoom-video').addEventListener('click', () => {
@@ -5110,7 +5959,7 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       $('btn-close-replay').addEventListener('click', closeReplayModal);
       $('btn-rep-discard').addEventListener('click', () => {
         closeReplayModal();
-        showToast('Take discarded — camera & mic remain live for Take 2', 'info');
+        showToast('Take discarded — camera, mic & AI cache remain ready for Take 2', 'info');
       });
       $('btn-rep-save').addEventListener('click', () => {
         if (!lastRecordingUrl) return;
@@ -5179,10 +6028,11 @@ Then write natural spoken turns using YOU:, A:, B: (one speaker per line). Optio
       loadLibrary();
       renderUploadedDocsList();
       if (window.speechSynthesis) {
-        loadVoices();
-        speechSynthesis.onvoiceschanged = loadVoices;
+        loadBrowserVoices();
+        speechSynthesis.onvoiceschanged = loadBrowserVoices;
       }
       enumerateMediaDevices();
+      checkBridgeHealthAndVoices(true);
     })();
   </script>
 </body>
