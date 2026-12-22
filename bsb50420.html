@@ -154,7 +154,7 @@
     color: var(--text-primary);
   }
   .btn-ghost.active {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.12);
     color: var(--text-primary);
   }
 
@@ -166,6 +166,14 @@
 
   .btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
   .btn-xs { height: 25px; padding: 0 8px; font-size: 11.5px; }
+
+  .link-subtle {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .link-subtle:hover { color: var(--text-primary); }
 
   /* ==========================================================================
      2. VIEW A — MINIMAL 3-TAB LOBBY WORKSPACE
@@ -308,7 +316,7 @@
     position: absolute;
     top: calc(100% + 6px);
     right: 0;
-    min-width: 175px;
+    min-width: 195px;
     background: var(--bg-elevated);
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-md);
@@ -317,6 +325,11 @@
     z-index: 120;
     display: flex;
     flex-direction: column;
+  }
+  .dropdown-sep {
+    height: 1px;
+    background: var(--border-hairline);
+    margin: 4px 2px;
   }
   .dropdown-item {
     display: flex;
@@ -647,8 +660,8 @@
     object-fit: cover;
     object-position: center 20%;
     display: block;
+    transform-origin: center center;
   }
-  .webcam-box video.mirrored { transform: scaleX(-1); }
 
   .webcam-tag {
     position: absolute;
@@ -659,6 +672,18 @@
     font-size: 11px;
     padding: 3px 8px;
     border-radius: 5px;
+    z-index: 3;
+  }
+
+  .framing-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 12px;
+    align-items: end;
+    padding: 8px 10px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-sm);
   }
 
   .two-col {
@@ -852,8 +877,32 @@
   .f11-hint {
     font-size: 11px;
     color: var(--text-muted);
-    padding: 0 6px;
+    padding: 0 5px;
     white-space: nowrap;
+  }
+
+  /* Private 3-2-1 Countdown Overlay (STRICTLY inside #director-panel, never in #zoom-stage) */
+  .dir-countdown-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 15, 16, 0.94);
+    z-index: 160;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+  }
+  .countdown-num {
+    font-size: 46px;
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+  .countdown-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
   }
 
   .mixer-btn-vus {
@@ -1173,7 +1222,6 @@
     overflow: hidden;
   }
 
-  /* Overflow-proof CSS Grid Gallery with top inset for overlays */
   .zoom-grid {
     width: 100%;
     height: 100%;
@@ -1263,8 +1311,8 @@
     object-fit: cover;
     object-position: center 20%;
     display: block;
+    transform-origin: center center;
   }
-  .zoom-tile video.mirrored { transform: scaleX(-1); }
 
   .zoom-avatar-circle {
     width: clamp(50px, 10vh, 100px);
@@ -1770,7 +1818,7 @@
     border-radius: var(--radius-sm);
     font-size: 12.5px;
     box-shadow: var(--shadow-popover);
-    max-width: 380px;
+    max-width: 400px;
     word-break: break-word;
   }
   .toast.success { border-left-color: var(--accent-green); }
@@ -1818,13 +1866,16 @@
 
       <div class="menu-anchor">
         <button class="btn btn-secondary btn-sm" id="btn-json-menu">
-          JSON
+          JSON / Export
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
         </button>
         <div id="json-dropdown" class="dropdown-menu hidden">
           <button class="dropdown-item" id="btn-load-sample">Load Sample Script</button>
           <button class="dropdown-item" id="btn-import-json">Import Project (.json)</button>
           <button class="dropdown-item" id="btn-export-json">Export Project (.json)</button>
+          <div class="dropdown-sep"></div>
+          <button class="dropdown-item" id="btn-lobby-copy-minutes">Copy Meeting Minutes</button>
+          <button class="dropdown-item" id="btn-lobby-dl-minutes">Download Minutes (.md)</button>
         </div>
         <input type="file" id="input-import-json" accept=".json" class="hidden" />
       </div>
@@ -1847,7 +1898,7 @@
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line></svg>
                 Meeting Details
               </button>
-              <span style="font-size:12px; color:var(--text-muted);">Supports <code>@headers</code>, plain <code>A:</code> turns, and inline <code>[SLIDE]</code> <code>[PAUSE]</code> <code>[CHAT]</code> <code>[REACT]</code> cues</span>
+              <span style="font-size:12px; color:var(--text-muted);">Supports <code>@headers</code>, <code>@pronounce</code>, plain <code>A:</code> turns, and <code>[SLIDE]</code> <code>[PAUSE]</code> <code>[CHAT]</code> <code>[REACT]</code></span>
             </div>
             <button class="btn btn-secondary btn-xs" id="btn-copy-prompt">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
@@ -1880,7 +1931,7 @@
             </div>
           </div>
 
-          <textarea id="transcript-input" class="raw-script-area" spellcheck="false" placeholder="Paste structured script (@unit, @A, @B, @check...) or plain A: / B: dialogue here..."></textarea>
+          <textarea id="transcript-input" class="raw-script-area" spellcheck="false" placeholder="Paste structured script (@unit, @A, @B, @check, @pronounce...) or plain A: / B: dialogue here..."></textarea>
         </div>
 
         <aside class="script-summary-pane">
@@ -1939,6 +1990,19 @@
           <div class="webcam-box">
             <video id="lobby-webcam-video" autoplay muted playsinline></video>
             <span class="webcam-tag" id="lobby-cam-status">Initializing camera...</span>
+          </div>
+
+          <!-- Webcam Digital Zoom & Vertical Framing -->
+          <div class="framing-row">
+            <div class="field">
+              <label for="slider-cam-zoom">Zoom <span id="lbl-cam-zoom">1.00x</span></label>
+              <input type="range" id="slider-cam-zoom" min="1.0" max="1.6" step="0.05" value="1.0" />
+            </div>
+            <div class="field">
+              <label for="slider-cam-pan">Vertical Pan <span id="lbl-cam-pan">0%</span></label>
+              <input type="range" id="slider-cam-pan" min="-30" max="30" step="1" value="0" />
+            </div>
+            <button type="button" class="link-subtle" id="btn-reset-cam-frame" style="padding-bottom:3px;">Reset Frame</button>
           </div>
 
           <div class="two-col">
@@ -2012,6 +2076,16 @@
 
   <!-- PRIVATE UNRECORDED DIRECTOR PANEL -->
   <aside id="director-panel" aria-label="Private Teleprompter and Director Controls">
+    <!-- Private 3-2-1 Pre-Recording Countdown (Never appears in #zoom-stage) -->
+    <div id="dir-countdown-overlay" class="dir-countdown-overlay hidden">
+      <div id="countdown-num" class="countdown-num">3</div>
+      <div class="countdown-meta">
+        <strong style="font-size:14px;">Recording starts in...</strong>
+        <span style="font-size:12px; color:var(--text-muted);">Look at your webcam — countdown is hidden from the video</span>
+      </div>
+      <button class="btn btn-secondary btn-xs" id="btn-cancel-countdown">Cancel</button>
+    </div>
+
     <div class="dir-bar">
       <!-- Left Group -->
       <div class="dir-group">
@@ -2066,9 +2140,12 @@
             </div>
           </div>
         </div>
+
+        <button class="btn btn-ghost btn-xs" id="btn-rehearse" title="Dry-run rehearsal mode (no recording)">Rehearse</button>
+        <button class="btn btn-ghost btn-xs" id="btn-quick-reset" title="Quick Retake Reset (Turn 0, clear checks/chat/slides)">Reset</button>
       </div>
 
-      <!-- Centre Group: Recording, Markers & F11 Hint -->
+      <!-- Centre Group: Recording, Markers & Hints -->
       <div class="dir-group">
         <button class="btn btn-danger btn-xs" id="dir-btn-rec-start">
           <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="8"></circle></svg>
@@ -2076,6 +2153,7 @@
         </button>
         <button class="btn btn-secondary btn-xs hidden" id="dir-btn-rec-pause">Pause</button>
         <button class="btn btn-danger btn-xs hidden" id="dir-btn-rec-stop">Stop</button>
+        <span id="dir-stop-hint" class="f11-hint hidden">Shift+S to stop</span>
         <span class="dir-stat-mono"><span id="dir-rec-timer">00:00</span> · <span id="dir-rec-size">0.0 MB</span></span>
         <button class="btn btn-secondary btn-xs" id="dir-btn-mark" title="Drop Review Timestamp Marker (M Key)">Mark (M)</button>
         <span id="dir-f11-hint" class="f11-hint">Press F11 for cleanest fullscreen crop</span>
@@ -2303,12 +2381,12 @@
       <button id="btn-precapture-close" style="color:var(--text-muted); font-size:16px;">✕</button>
     </div>
     <p style="font-size:13px; color:var(--text-secondary);">
-      Only the 16:9 Zoom stage will be cropped into your recording. Your private teleprompter stays completely hidden.
+      Only the 16:9 Zoom stage will be cropped into your recording. A private 3-2-1 countdown runs after you pick your screen.
     </p>
     <div class="step-list">
-      <div class="step-item"><span class="step-num">1</span><div><strong>Wear headphones</strong> so AI voices don't echo back into your microphone. (Tip: press <strong>F11</strong> before recording for the cleanest fullscreen crop.)</div></div>
+      <div class="step-item"><span class="step-num">1</span><div><strong>Wear headphones</strong> so AI voices don't echo back into your microphone. (Press <strong>F11</strong> first for the cleanest fullscreen crop.)</div></div>
       <div class="step-item"><span class="step-num">2</span><div>Choose <strong>"Entire Screen"</strong> (or this window/tab) and <strong>tick "Share system audio"</strong> so AI voices are captured.</div></div>
-      <div class="step-item"><span class="step-num">3</span><div>Speak your <strong>AI Disclosure (Turn 0)</strong> right after recording starts. Press <strong>M</strong> anytime to drop a review marker.</div></div>
+      <div class="step-item"><span class="step-num">3</span><div>Press <strong>M</strong> to drop review markers and <strong>Shift+S</strong> anytime to stop recording cleanly without moving the mouse.</div></div>
     </div>
     <div style="display:flex; justify-content:flex-end; gap:8px;">
       <button class="btn btn-secondary" id="btn-precapture-cancel">Cancel</button>
@@ -2360,8 +2438,12 @@
       <input type="text" id="replay-filename" />
     </div>
 
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-      <button class="btn btn-secondary" id="btn-replay-discard" style="color:#f87171;">Discard &amp; Re-Record</button>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-secondary" id="btn-replay-discard" style="color:#f87171;">Discard &amp; Re-Record</button>
+        <button class="btn btn-secondary" id="btn-replay-copy-minutes">Copy Minutes</button>
+        <button class="btn btn-secondary" id="btn-replay-dl-minutes">Download Minutes (.md)</button>
+      </div>
       <button class="btn btn-primary" id="btn-replay-save">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
         Save / Download Video
@@ -2377,7 +2459,7 @@
   'use strict';
 
   /* ==========================================================================
-     0. CONSTANTS & TEMPLATES
+     0. CONSTANTS, ACRONYMS & TEMPLATES
      ========================================================================== */
   if (window.pdfjsLib) {
     pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -2385,11 +2467,38 @@
   }
 
   const STORAGE_KEY = 'zoom_roleplay_studio_v2';
-  const RESERVED_DIRECTIVES = new Set(['unit', 'title', 'meeting', 'human', 'disclosure', 'check']);
+  const RESERVED_DIRECTIVES = new Set(['unit', 'title', 'meeting', 'human', 'disclosure', 'check', 'pronounce']);
   const AVATAR_SWATCHES = [
     '#0E71EB', '#22c55e', '#a855f7', '#ea580c',
     '#0891b2', '#db2777', '#ca8a04', '#6366f1'
   ];
+
+  const DEFAULT_ACRONYMS = {
+    WHS: 'W H S',
+    KPIs: 'K P eyes',
+    KPI: 'K P I',
+    KRAs: 'K R As',
+    KRA: 'K R A',
+    NES: 'N E S',
+    PIP: 'P I P',
+    EAP: 'E A P',
+    HR: 'H R',
+    RTO: 'R T O',
+    SLA: 'S L A',
+    SOPs: 'S O Ps',
+    SOP: 'S O P',
+    B2B: 'B to B',
+    ROI: 'R O I',
+    PD: 'P D',
+    CEO: 'C E O',
+    MD: 'M D',
+    Q1: 'Q 1',
+    Q2: 'Q 2',
+    Q3: 'Q 3',
+    Q4: 'Q 4',
+    SWOT: 'swot',
+    BATNA: 'bat-nah'
+  };
 
   const DEFAULT_DISCLOSURE =
     "Hi, I'm [Your Name] completing [Unit Code]. As required by the assessment guidelines, I acknowledge that I am using AI text-to-speech software for the roleplay participants in this recording.";
@@ -2399,6 +2508,7 @@
 @meeting Q3 Operational Review
 @human A
 @disclosure Hi, I'm Vincent Rasskazov completing BSBCMM511. As required by the assessment guidelines, I acknowledge that I am using AI text-to-speech software for the roleplay participants in this recording.
+@pronounce BSBCMM511 = B S B C M M 5 1 1
 @A Vincent Rasskazov | Operations Manager | #0E71EB
 @B Sarah Jenkins | Customer Service Lead (AI) | voice:Natasha | rate:1.05 | pitch:1.0 | #22c55e
 @C Mark Patel | Delivery Coordinator (AI) | voice:William | rate:0.98 | pitch:0.96 | #a855f7
@@ -2406,7 +2516,7 @@
 @check Addressed workload concerns using active listening
 @check Gained consensus on revised Tuesday deadline
 ---
-A: Thanks everyone for joining today's operational review. [SLIDE 1] Before we dive into the Q3 numbers, I wanted to check in on how both teams are tracking for Friday's delivery milestone.
+A: Thanks everyone for joining today's operational review. [SLIDE 1] Before we dive into the Q3 KPIs, I wanted to check in on how both teams are tracking for Friday's delivery milestone.
 B: Happy to be here. [PAUSE 0.6s] To be completely transparent, I had a quick concern about the timeline for Friday. Two of our senior specialists are out sick, and our ticket backlog jumped thirty percent since Monday.
 C: Agreed, our team is already stretched thin this week. [CHAT C: Uploading the support ticket summary now] If we push the migration live on Friday without a buffer, we risk missing our weekend SLA.
 A: That's really helpful context, thank you both for flagging it early. Let's look at the revised schedule together. [SLIDE 2] If we shift the migration to Tuesday morning and bring in two contractors tomorrow, would that give everyone enough breathing room?
@@ -2421,6 +2531,8 @@ A: Fantastic. Let's lock in Tuesday at nine a.m. and do a quick ten-minute stand
 @meeting <Zoom Meeting Title>
 @human A
 @disclosure Hi, I'm <My Name> completing <UNIT_CODE>. As required by the assessment guidelines, I acknowledge that I am using AI text-to-speech software for the roleplay participants in this recording.
+@pronounce <UNIT_CODE> = <Spoken pronunciation if needed>
+@pronounce <TrickyNameOrAcronym> = <phonetic spelling>
 @A <My Name> | <My Role> | #0E71EB
 @B <Coworker 1 Name> | <Role> (AI) | voice:Natasha | rate:1.0 | pitch:1.0 | #22c55e
 @C <Coworker 2 Name> | <Role> (AI) | voice:William | rate:1.0 | pitch:0.96 | #a855f7
@@ -2432,6 +2544,7 @@ B: <Natural response> [PAUSE 0.6s] <Follow-up sentence>
 C: <Response> [CHAT C: Short realistic chat note] [REACT 👍]
 
 Optional inline automation cues (never spoken aloud): [SLIDE N], [SHARE: filename], [STOP SHARE], [PAUSE Xs], [CHAT <ID>: message], [REACT <emoji>].
+Optional @pronounce rules override TTS pronunciation without changing displayed teleprompter text.
 Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-male, voice:uk-female, voice:uk-male, voice:us-female, voice:us-male.`;
 
   const SVG_ICONS = {
@@ -2458,12 +2571,15 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
     speakers: {},
     activeSpeakerOrder: [],
     checks: [],
+    pronunciations: [], // [{ word, spoken }]
     turns: [],
     cuesSummary: [],
     hardware: {
       cameraId: '',
       micId: '',
       mirrorCam: true,
+      camZoom: 1.0,
+      camPanY: 0,
       quality: '720p',
       camReady: false,
       micReady: false
@@ -2480,6 +2596,7 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       teleprompterFontSize: 19,
       autoChainAI: true,
       autoChainDelay: 700,
+      rehearsing: false,
       micMuted: false,
       camOff: false,
       micGain: 100,
@@ -2518,6 +2635,8 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
             cameraId: state.hardware.cameraId,
             micId: state.hardware.micId,
             mirrorCam: state.hardware.mirrorCam,
+            camZoom: state.hardware.camZoom,
+            camPanY: state.hardware.camPanY,
             quality: state.hardware.quality
           },
           studioPrefs: {
@@ -2549,7 +2668,6 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       if (typeof data.transcriptText === 'string') state.transcriptText = data.transcriptText;
       if (data.humanSpeakerId) state.humanSpeakerId = data.humanSpeakerId;
       if (data.speakers) {
-        // Purge any accidentally persisted reserved directive keys
         const cleaned = {};
         for (const [k, v] of Object.entries(data.speakers)) {
           if (!RESERVED_DIRECTIVES.has(k.toLowerCase())) cleaned[k] = v;
@@ -2583,7 +2701,7 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
     el.className = `toast ${type}`;
     el.textContent = msg;
     container.appendChild(el);
-    const dur = type === 'error' ? 6000 : 3200;
+    const dur = type === 'error' ? 6500 : 3200;
     setTimeout(() => {
       el.style.opacity = '0';
       el.style.transition = 'opacity 0.22s ease';
@@ -2597,6 +2715,10 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  function escapeRegex(str) {
+    return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
   function deriveInitials(name, fallback) {
@@ -2633,7 +2755,7 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
   }
 
   /* ==========================================================================
-     3. SMART VOICE RANKING (ADULT AU / NATURAL PRIORITY) & FUZZY MATCHING
+     3. SMART VOICE RANKING (ADULT AU / NATURAL PRIORITY) & PRONUNCIATION
      ========================================================================== */
   let availableVoices = [];
   let rankedVoices = [];
@@ -2782,12 +2904,37 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
     return html || `<option value="">System Default Voice</option>`;
   }
 
+  /**
+   * Transforms spoken text ONLY (never alters displayed teleprompter text):
+   * 1) Applies user @pronounce overrides (case-insensitive whole-word)
+   * 2) Applies built-in Australian business/VET acronym defaults (case-sensitive whole-word)
+   */
+  function transformTextForTTS(rawText) {
+    let out = rawText || '';
+    const overriddenLower = new Set();
+
+    for (const rule of state.pronunciations) {
+      if (!rule.word || !rule.spoken) continue;
+      overriddenLower.add(rule.word.toLowerCase());
+      const re = new RegExp(`\\b${escapeRegex(rule.word)}\\b`, 'gi');
+      out = out.replace(re, rule.spoken);
+    }
+
+    for (const [acro, spoken] of Object.entries(DEFAULT_ACRONYMS)) {
+      if (overriddenLower.has(acro.toLowerCase())) continue;
+      const re = new RegExp(`\\b${escapeRegex(acro)}\\b`, 'g');
+      out = out.replace(re, spoken);
+    }
+
+    return out;
+  }
+
   if ('speechSynthesis' in window) {
     window.speechSynthesis.onvoiceschanged = loadVoices;
   }
 
   /* ==========================================================================
-     4. STRUCTURED RAW SCRIPT PARSER (STRICT RESERVED DIRECTIVES + CLEANUP)
+     4. STRUCTURED RAW SCRIPT PARSER (STRICT RESERVED DIRECTIVES + @PRONOUNCE)
      ========================================================================== */
   const CUE_REGEX = /\[(SLIDE\s+\d+|SHARE:\s*[^\]]+|STOP\s+SHARE|PAUSE\s+[\d.]+s?|CHAT\s+[A-Za-z0-9_-]+\s*:\s*[^\]]+|REACT\s+[^\]]+)\]/gi;
 
@@ -2875,6 +3022,7 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
   function parseRawScript(applyHeaderOverrides = true) {
     const lines = (state.transcriptText || '').split(/\r?\n/);
     const checks = [];
+    const pronunciations = [];
     const dialogueTurns = [];
     const detectedKeys = [];
     const seenKeys = new Set();
@@ -2909,6 +3057,13 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
           else if (dLower === 'check' && val) {
             const existing = state.checks.find(c => c.text === val);
             checks.push({ text: val, done: existing ? existing.done : false });
+          } else if (dLower === 'pronounce' && val) {
+            const eqIdx = val.indexOf('=');
+            if (eqIdx > 0) {
+              const word = val.slice(0, eqIdx).trim();
+              const spoken = val.slice(eqIdx + 1).trim();
+              if (word && spoken) pronunciations.push({ word, spoken });
+            }
           }
           continue;
         }
@@ -2976,7 +3131,6 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       }
     }
 
-    // Ensure every detected speaker has a valid profile
     detectedKeys.forEach((key, idx) => {
       if (!state.speakers[key]) {
         const isHuman = key === state.humanSpeakerId;
@@ -2997,7 +3151,6 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       }
     });
 
-    // Clear stale/removed or erroneous speaker profiles cleanly
     for (const existingKey of Object.keys(state.speakers)) {
       if (!seenKeys.has(existingKey) || RESERVED_DIRECTIVES.has(existingKey.toLowerCase())) {
         delete state.speakers[existingKey];
@@ -3009,7 +3162,6 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       state.humanSpeakerId = detectedKeys.includes('A') ? 'A' : detectedKeys[0];
     }
 
-    // Build Turn 0 (AI Disclosure) + Parsed Script Turns
     const finalTurns = [];
     const discResolved = (state.meta.disclosure || DEFAULT_DISCLOSURE)
       .replace(/\[Unit Code\]/gi, state.meta.unitCode || '[Unit Code]')
@@ -3042,6 +3194,7 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
 
     state.turns = finalTurns;
     state.checks = checks;
+    state.pronunciations = pronunciations;
     state.cuesSummary = allCues;
   }
 
@@ -3084,15 +3237,105 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       pauseSec += 0.7;
     }
 
-    return {
-      totalSec: humanSec + aiSec + pauseSec,
-      humanSec,
-      aiSec
-    };
+    return { totalSec: humanSec + aiSec + pauseSec, humanSec, aiSec };
   }
 
   /* ==========================================================================
-     5. TTS PLAYBACK ENGINE (MIC MICRO-TIMING + INLINE CUES + WORD TRACKING)
+     4B. AUTO-GENERATED MEETING MINUTES EXPORT
+     ========================================================================== */
+  function generateMeetingMinutesMarkdown(useRecordedDuration = false) {
+    const now = new Date();
+    const dateStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+    const title = state.meta.meetingTitle || state.meta.roleplayTitle || 'Workplace Meeting';
+    const unit = state.meta.unitCode || 'N/A';
+    const durationStr =
+      useRecordedDuration && recEngine.elapsedSeconds > 0
+        ? formatMMSS(recEngine.elapsedSeconds)
+        : `~${formatMinSec(calculateEstimatedRuntime().totalSec)} (Estimated)`;
+
+    const attendees = getActiveSpeakerKeys()
+      .map(k => {
+        const sp = state.speakers[k];
+        return `- **${sp.name}**${sp.role ? ` — ${sp.role}` : ''}`;
+      })
+      .join('\n');
+
+    const agenda = state.checks.length
+      ? state.checks.map(c => `- [${c.done ? 'x' : ' '}] ${c.text}`).join('\n')
+      : '- [ ] Review project milestones, deliverables, and stakeholder alignment';
+
+    const discussion = state.turns
+      .filter(t => !t.isDisclosure)
+      .map(t => {
+        const sp = state.speakers[t.speakerId] || { name: t.speakerId };
+        const clean = t.rawText.replace(CUE_REGEX, '').replace(/\s{2,}/g, ' ').trim();
+        return `**${sp.name}:** ${clean}`;
+      })
+      .join('\n\n');
+
+    const docsSection = state.files.length
+      ? state.files.map(f => `- ${f.name} (${f.type.toUpperCase()})`).join('\n')
+      : '- None attached';
+
+    const chatSection = state.studio.chatMessages.length
+      ? state.studio.chatMessages.map(m => `- [${m.time}] **${m.sender}:** ${m.text}`).join('\n')
+      : '- No in-meeting chat messages recorded';
+
+    return `# Meeting Minutes — ${title}
+
+- **Unit / Assessment:** ${unit}
+- **Date:** ${dateStr}
+- **Duration:** ${durationStr}
+
+## Attendees
+${attendees || '- (None listed)'}
+
+## Agenda Items & Key Outcomes
+${agenda}
+
+## Discussion Summary
+${discussion || '_No discussion turns recorded._'}
+
+## Documents Referenced
+${docsSection}
+
+## Meeting Chat Log
+${chatSection}
+
+## Action Items
+| Action | Owner | Due Date |
+| :--- | :--- | :--- |
+| | | |
+| | | |
+`;
+  }
+
+  async function copyMeetingMinutes(useRecordedDuration = false) {
+    const md = generateMeetingMinutesMarkdown(useRecordedDuration);
+    try {
+      await navigator.clipboard.writeText(md);
+      showToast('Meeting Minutes copied to clipboard.', 'success');
+    } catch (_) {
+      showToast('Clipboard blocked — use Download Minutes (.md) instead.', 'warn');
+    }
+  }
+
+  function downloadMeetingMinutes(useRecordedDuration = false) {
+    const md = generateMeetingMinutesMarkdown(useRecordedDuration);
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = buildExportFilename('md').replace(/\.md$/, '_Minutes.md');
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Meeting Minutes downloaded (.md).', 'success');
+  }
+
+  /* ==========================================================================
+     5. TTS PLAYBACK ENGINE + REHEARSAL MODE
      ========================================================================== */
   const ttsEngine = {
     isSpeaking: false,
@@ -3105,6 +3348,7 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
     autoChainTimer: null,
     cuePauseTimer: null,
     micMicroTimer: null,
+    rehearsalTimer: null,
     sessionToken: 0
   };
 
@@ -3116,12 +3360,41 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
     clearTimeout(ttsEngine.autoChainTimer);
     clearTimeout(ttsEngine.cuePauseTimer);
     clearTimeout(ttsEngine.micMicroTimer);
+    clearTimeout(ttsEngine.rehearsalTimer);
     ttsEngine.isSpeaking = false;
     const prevSpeaker = ttsEngine.currentSpeakerId;
     ttsEngine.currentSpeakerId = null;
     ttsEngine.activeUtterances = [];
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     if (prevSpeaker) setAiTileState(prevSpeaker, 'muted');
+  }
+
+  function stopRehearsalMode(notify = false) {
+    if (!state.studio.rehearsing) return;
+    state.studio.rehearsing = false;
+    clearTimeout(ttsEngine.rehearsalTimer);
+    const btn = document.getElementById('btn-rehearse');
+    if (btn) {
+      btn.classList.remove('active');
+      btn.textContent = 'Rehearse';
+    }
+    if (notify) showToast('Rehearsal stopped.', 'info');
+  }
+
+  function toggleRehearsalMode() {
+    if (recEngine.isRecording || recEngine.isCountingDown) return;
+    if (state.studio.rehearsing) {
+      stopAllTTS();
+      stopRehearsalMode(true);
+      return;
+    }
+    if (!state.turns.length) return;
+    state.studio.rehearsing = true;
+    const btn = document.getElementById('btn-rehearse');
+    btn.classList.add('active');
+    btn.textContent = 'Stop Rehearse';
+    showToast('Rehearsal started — press Space to skip human turns or Esc to stop.', 'info');
+    setActiveTurn(Math.max(0, state.studio.activeTurnIdx), true);
   }
 
   function setAiTileState(speakerId, mode) {
@@ -3203,15 +3476,25 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
 
       markTurnCompleted(turnIdx);
 
-      if (state.studio.autoChainAI) {
-        const nextIdx = turnIdx + 1;
+      const nextIdx = turnIdx + 1;
+      if (state.studio.rehearsing) {
         if (nextIdx < state.turns.length) {
-          const nextTurn = state.turns[nextIdx];
-          if (!nextTurn.isDisclosure && nextTurn.speakerId !== state.humanSpeakerId) {
-            ttsEngine.autoChainTimer = setTimeout(() => {
-              setActiveTurn(nextIdx, true);
-            }, state.studio.autoChainDelay);
-          }
+          ttsEngine.rehearsalTimer = setTimeout(() => {
+            if (state.studio.rehearsing) setActiveTurn(nextIdx, true);
+          }, state.studio.autoChainDelay);
+        } else {
+          stopRehearsalMode(false);
+          showToast('Rehearsal complete.', 'success');
+        }
+        return;
+      }
+
+      if (state.studio.autoChainAI && nextIdx < state.turns.length) {
+        const nextTurn = state.turns[nextIdx];
+        if (!nextTurn.isDisclosure && nextTurn.speakerId !== state.humanSpeakerId) {
+          ttsEngine.autoChainTimer = setTimeout(() => {
+            setActiveTurn(nextIdx, true);
+          }, state.studio.autoChainDelay);
         }
       }
     }
@@ -3266,7 +3549,9 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
           return;
         }
         const sub = subChunks[subIdx++];
-        const utt = new SpeechSynthesisUtterance(sub.text);
+        // Transform spoken TTS string ONLY (teleprompter displays original sub.text)
+        const spokenString = transformTextForTTS(sub.text);
+        const utt = new SpeechSynthesisUtterance(spokenString);
         if (voice) utt.voice = voice;
         utt.rate = Number(profile.rate) || 1.0;
         utt.pitch = Number(profile.pitch) || 1.0;
@@ -3298,7 +3583,9 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
             ttsEngine.boundaryReceived = true;
             clearTimeout(ttsEngine.fallbackTimer);
             clearTimeout(ttsEngine.boundaryCheckTimer);
-            const targetChar = sub.offset + e.charIndex;
+            // Proportional mapping when @pronounce / acronyms expand string length
+            const ratio = spokenString.length > 0 ? Math.min(1, e.charIndex / spokenString.length) : 0;
+            const targetChar = sub.offset + Math.round(ratio * sub.text.length);
             const matched =
               seg.words.find(w => targetChar >= w.charOffset && targetChar <= w.charOffset + w.length + 1) ||
               seg.words.find(w => w.charOffset > targetChar);
@@ -3344,7 +3631,7 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
 
     ttsEngine.micMicroTimer = setTimeout(() => {
       if (myToken !== ttsEngine.sessionToken) return;
-      const utt = new SpeechSynthesisUtterance(text.trim());
+      const utt = new SpeechSynthesisUtterance(transformTextForTTS(text.trim()));
       if (voice) utt.voice = voice;
       utt.rate = Number(profile.rate) || 1.0;
       utt.pitch = Number(profile.pitch) || 1.0;
@@ -3397,7 +3684,7 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
   }
 
   /* ==========================================================================
-     6. TELEPROMPTER (FOCUS MODE + FULL SCRIPT MODE + TURN 0 DISCLOSURE)
+     6. TELEPROMPTER & QUICK RETAKE RESET
      ========================================================================== */
   function buildTurnNodes(turn, tIdx) {
     const frag = document.createDocumentFragment();
@@ -3585,6 +3872,19 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
           executeStageCue(seg, turn.speakerId);
         }
       });
+
+      // In Rehearsal Mode, pause 1.5s on Human turns then auto-advance
+      if (state.studio.rehearsing) {
+        const nextIdx = turnIdx + 1;
+        ttsEngine.rehearsalTimer = setTimeout(() => {
+          if (!state.studio.rehearsing) return;
+          if (nextIdx < state.turns.length) setActiveTurn(nextIdx, true);
+          else {
+            stopRehearsalMode(false);
+            showToast('Rehearsal complete.', 'success');
+          }
+        }, 1500);
+      }
     }
   }
 
@@ -3608,6 +3908,7 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
     if (!state.turns.length) return;
     const next = state.studio.activeTurnIdx + 1;
     if (next >= state.turns.length) {
+      if (state.studio.rehearsing) stopRehearsalMode(false);
       showToast('End of script reached.', 'info');
       return;
     }
@@ -3620,16 +3921,94 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
     setActiveTurn(prev, true);
   }
 
+  function quickRetakeReset() {
+    if (recEngine.isRecording || recEngine.isCountingDown) return;
+    stopAllTTS();
+    stopRehearsalMode(false);
+
+    state.studio.activeTurnIdx = 0;
+    state.studio.disclosureSpoken = false;
+    state.checks.forEach(c => { c.done = false; });
+    state.studio.chatMessages = [];
+    state.studio.unreadChat = 0;
+    document.getElementById('zoom-chat-unread').classList.add('hidden');
+    if (state.studio.drawerMode === 'chat') renderZoomDrawer();
+
+    if (state.activeShareFileId) stopScreenShare();
+    state.docViewer.pdfPage = 1;
+    state.docViewer.zoom = 1.0;
+
+    recEngine.markers = [];
+    recEngine.elapsedSeconds = 0;
+    document.getElementById('dir-rec-timer').textContent = '00:00';
+    document.getElementById('zoom-rec-timer').textContent = '00:00';
+    document.getElementById('dir-rec-size').textContent = '0.0 MB';
+
+    renderPrompter();
+    renderDirectorChecklist();
+    showToast('Studio reset — ready for a fresh take.', 'success');
+  }
+
   /* ==========================================================================
-     7. HARDWARE, WEBCAM, MIC ANALYSER & 5-SECOND MIC CHECK
+     7. HARDWARE LIFECYCLE — SINGLE SHARED MIC STREAM + WEBCAM FRAMING
      ========================================================================== */
   let localCamStream = null;
-  let localMicStream = null;
+  let sharedMicStream = null; // ONE live mic stream shared across Lobby, Studio & Recording
   let lobbyAudioCtx = null;
   let lobbyMicAnalyser = null;
   let lobbyMeterRaf = null;
   let humanSpeakingState = false;
   let humanSilentFrames = 0;
+
+  function getWebcamTransformCss() {
+    const z = Number(state.hardware.camZoom) || 1.0;
+    const y = Number(state.hardware.camPanY) || 0;
+    const mirror = state.hardware.mirrorCam ? 'scaleX(-1) ' : '';
+    return `${mirror}scale(${z}) translateY(${y}%)`;
+  }
+
+  function applyWebcamFraming() {
+    const tf = getWebcamTransformCss();
+    const lobbyVid = document.getElementById('lobby-webcam-video');
+    if (lobbyVid) lobbyVid.style.transform = tf;
+    document.querySelectorAll('video[data-human-video="true"]').forEach(v => {
+      v.style.transform = tf;
+    });
+  }
+
+  function hasLiveMicTrack() {
+    return Boolean(sharedMicStream && sharedMicStream.getAudioTracks().some(t => t.readyState === 'live'));
+  }
+
+  function stopSharedMicStream() {
+    if (lobbyMeterRaf) cancelAnimationFrame(lobbyMeterRaf);
+    if (lobbyAudioCtx) {
+      try { lobbyAudioCtx.close(); } catch (_) {}
+      lobbyAudioCtx = null;
+    }
+    if (sharedMicStream) {
+      sharedMicStream.getTracks().forEach(t => t.stop());
+      sharedMicStream = null;
+    }
+  }
+
+  async function acquireSharedMicStream() {
+    // Always stop previous mic stream tracks first so Windows drivers don't throw NotReadableError
+    stopSharedMicStream();
+    const selectedId = state.hardware.micId;
+    const constraints =
+      selectedId && selectedId !== 'default'
+        ? { audio: { deviceId: { ideal: selectedId }, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }
+        : { audio: true };
+
+    try {
+      sharedMicStream = await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (firstErr) {
+      console.warn('Selected mic failed, falling back to default audio:true:', firstErr);
+      sharedMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    }
+    return sharedMicStream;
+  }
 
   async function initDevicesAndStreams() {
     try {
@@ -3639,7 +4018,8 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       showToast('Allow Camera & Microphone access for live video and audio.', 'warn');
     }
     await populateDeviceDropdowns();
-    await startLocalMedia();
+    await startLocalCamera();
+    await startSharedMicrophone();
   }
 
   async function populateDeviceDropdowns() {
@@ -3675,25 +4055,8 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
     }
   }
 
-  async function acquireMicStreamSafe() {
-    const selectedId = state.hardware.micId;
-    const baseOpts = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
-    if (selectedId && selectedId !== 'default') {
-      try {
-        return await navigator.mediaDevices.getUserMedia({
-          audio: { ...baseOpts, deviceId: { ideal: selectedId } }
-        });
-      } catch (e) {
-        console.warn('Ideal mic capture failed, falling back to default mic:', e);
-      }
-    }
-    return await navigator.mediaDevices.getUserMedia({ audio: true });
-  }
-
-  async function startLocalMedia() {
+  async function startLocalCamera() {
     if (localCamStream) localCamStream.getTracks().forEach(t => t.stop());
-    if (localMicStream) localMicStream.getTracks().forEach(t => t.stop());
-
     try {
       const vc = state.hardware.cameraId
         ? { deviceId: { ideal: state.hardware.cameraId }, width: { ideal: 1280 }, height: { ideal: 720 } }
@@ -3701,7 +4064,7 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       localCamStream = await navigator.mediaDevices.getUserMedia({ video: vc });
       const v = document.getElementById('lobby-webcam-video');
       v.srcObject = localCamStream;
-      v.classList.toggle('mirrored', state.hardware.mirrorCam);
+      applyWebcamFraming();
       document.getElementById('lobby-cam-status').textContent = 'Camera ready';
       state.hardware.camReady = true;
       attachHumanVideoToStage();
@@ -3709,16 +4072,20 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       state.hardware.camReady = false;
       document.getElementById('lobby-cam-status').textContent = 'Camera unavailable';
     }
+    updatePreflightIndicators();
+  }
 
+  async function startSharedMicrophone() {
     try {
-      localMicStream = await acquireMicStreamSafe();
+      await acquireSharedMicStream();
       state.hardware.micReady = true;
-      setupLobbyMicAnalyser(localMicStream);
-    } catch (_) {
+      setupLobbyMicAnalyser(sharedMicStream);
+    } catch (err) {
+      console.error('Microphone init error:', err);
       state.hardware.micReady = false;
       document.getElementById('lobby-mic-db').textContent = 'Unavailable';
+      showToast(`Microphone failed — ${err.name}: ${err.message}`, 'warn');
     }
-
     updatePreflightIndicators();
   }
 
@@ -3780,11 +4147,11 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
   function runFiveSecondMicCheck() {
     const btn = document.getElementById('btn-mic-check');
     const player = document.getElementById('mic-check-player');
-    if (!localMicStream) {
-      showToast('No microphone available.', 'error');
+    if (!hasLiveMicTrack()) {
+      showToast('No live microphone available.', 'error');
       return;
     }
-    const tracks = [...localMicStream.getAudioTracks()];
+    const tracks = [...sharedMicStream.getAudioTracks()];
     if (localCamStream) tracks.push(...localCamStream.getVideoTracks());
     const combined = new MediaStream(tracks);
     const chunks = [];
@@ -4022,7 +4389,7 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
     const hint = document.getElementById('dir-f11-hint');
     if (!hint) return;
     const isFull = Boolean(document.fullscreenElement) || window.innerHeight >= screen.height - 2;
-    hint.classList.toggle('hidden', isFull);
+    hint.classList.toggle('hidden', isFull || recEngine.isRecording);
   }
 
   function resizeZoomStageTo16x9() {
@@ -4071,8 +4438,8 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       vid.autoplay = true;
       vid.muted = true;
       vid.playsInline = true;
-      vid.className = state.hardware.mirrorCam ? 'mirrored' : '';
       vid.dataset.humanVideo = 'true';
+      vid.style.transform = getWebcamTransformCss();
       if (localCamStream) vid.srcObject = localCamStream;
       tile.appendChild(vid);
     } else {
@@ -4147,7 +4514,7 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
   function attachHumanVideoToStage() {
     document.querySelectorAll('video[data-human-video="true"]').forEach(v => {
       v.srcObject = localCamStream;
-      v.classList.toggle('mirrored', state.hardware.mirrorCam);
+      v.style.transform = getWebcamTransformCss();
     });
   }
 
@@ -4240,13 +4607,14 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
   }
 
   /* ==========================================================================
-     10. PRECISION RECORDING ENGINE (TRANSIENT ACTIVATION SAFE + FALLBACKS)
+     10. PRECISION RECORDING ENGINE (REUSED SHARED MIC + 3-2-1 COUNTDOWN)
      ========================================================================== */
   const recEngine = {
     isRecording: false,
+    isCountingDown: false,
     isPaused: false,
+    countdownTimer: null,
     displayStream: null,
-    micStream: null,
     audioCtx: null,
     micGainNode: null,
     sysGainNode: null,
@@ -4280,18 +4648,19 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
   ];
 
   function promptStartRecording() {
+    if (recEngine.isCountingDown) return;
     if (recEngine.isRecording) {
       stopRecordingAndReview();
       return;
     }
+    stopRehearsalMode(false);
     document.getElementById('modal-precapture').classList.remove('hidden');
   }
 
   async function beginCaptureSequence() {
     document.getElementById('modal-precapture').classList.add('hidden');
 
-    // CRITICAL: Call getDisplayMedia synchronously as the VERY FIRST await
-    // inside the user click handler (never call requestFullscreen before it).
+    // Separate try/catch specifically for Screen/System Audio capture
     let displayStream;
     try {
       displayStream = await navigator.mediaDevices.getDisplayMedia({
@@ -4302,9 +4671,12 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
     } catch (err) {
       if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) {
         showToast('Screen capture cancelled.', 'info');
+      } else if (err && err.name === 'NotReadableError') {
+        console.error('Screen/System Audio NotReadableError:', err);
+        showToast('Screen/System Audio failed (NotReadableError): System audio device may be locked — check Windows sound settings or headphones.', 'error');
       } else {
-        console.error('getDisplayMedia error:', err);
-        showToast(`${err?.name || 'Error'}: ${err?.message || String(err)}`, 'error');
+        console.error('Screen/System Audio error:', err);
+        showToast(`Screen/System Audio failed — ${err?.name || 'Error'}: ${err?.message || String(err)}`, 'error');
       }
       return;
     }
@@ -4314,17 +4686,60 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       document.getElementById('modal-no-sysaudio').classList.remove('hidden');
       return;
     }
-    await finalizeAndStartMediaRecorder();
+    startPrivateCountdownThenRecord();
+  }
+
+  function cancelPrivateCountdown() {
+    if (!recEngine.isCountingDown) return;
+    clearInterval(recEngine.countdownTimer);
+    recEngine.isCountingDown = false;
+    document.getElementById('dir-countdown-overlay').classList.add('hidden');
+    if (recEngine.displayStream) {
+      recEngine.displayStream.getTracks().forEach(t => t.stop());
+      recEngine.displayStream = null;
+    }
+    updateRecordingUI();
+    showToast('Recording cancelled.', 'info');
+  }
+
+  function startPrivateCountdownThenRecord() {
+    recEngine.isCountingDown = true;
+    updateRecordingUI();
+    const overlay = document.getElementById('dir-countdown-overlay');
+    const numEl = document.getElementById('countdown-num');
+    let count = 3;
+    numEl.textContent = String(count);
+    overlay.classList.remove('hidden');
+
+    recEngine.countdownTimer = setInterval(() => {
+      count--;
+      if (count > 0) {
+        numEl.textContent = String(count);
+      } else {
+        clearInterval(recEngine.countdownTimer);
+        recEngine.isCountingDown = false;
+        overlay.classList.add('hidden');
+        finalizeAndStartMediaRecorder();
+      }
+    }, 1000);
   }
 
   async function finalizeAndStartMediaRecorder() {
     try {
-      try {
-        recEngine.micStream = await acquireMicStreamSafe();
-      } catch (micErr) {
-        console.warn('Mic acquisition failed during recording start:', micErr);
-        showToast(`Mic fallback warning (${micErr.name}: ${micErr.message}) — continuing without mic.`, 'warn');
-        recEngine.micStream = null;
+      // Reuse single sharedMicStream directly if live (NEVER re-open getUserMedia while already live!)
+      let micStreamForMixer = null;
+      if (hasLiveMicTrack()) {
+        micStreamForMixer = sharedMicStream;
+      } else {
+        try {
+          micStreamForMixer = await acquireSharedMicStream();
+          state.hardware.micReady = true;
+          setupLobbyMicAnalyser(sharedMicStream);
+        } catch (micErr) {
+          console.error('Microphone capture error:', micErr);
+          showToast(`Microphone failed — ${micErr.name}: ${micErr.message}. Recording without mic.`, 'warn');
+          micStreamForMixer = null;
+        }
       }
 
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -4336,8 +4751,8 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       recEngine.micGainNode.gain.value = state.studio.micMuted ? 0 : state.studio.micGain / 100;
       recEngine.micAnalyser = recEngine.audioCtx.createAnalyser();
       recEngine.micAnalyser.fftSize = 256;
-      if (recEngine.micStream?.getAudioTracks().length) {
-        const src = recEngine.audioCtx.createMediaStreamSource(recEngine.micStream);
+      if (micStreamForMixer && micStreamForMixer.getAudioTracks().length) {
+        const src = recEngine.audioCtx.createMediaStreamSource(micStreamForMixer);
         src.connect(recEngine.micGainNode);
         recEngine.micGainNode.connect(recEngine.micAnalyser);
         recEngine.micGainNode.connect(dest);
@@ -4403,7 +4818,6 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
             offsetX = chromeLeft;
             offsetY = chromeTop;
           } else {
-            // Entire Screen capture while not fullscreen
             scaleX = vid.videoWidth / screen.width;
             scaleY = vid.videoHeight / screen.height;
             offsetX = Math.max(0, window.screenX) + chromeLeft;
@@ -4423,22 +4837,18 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
         }
       }
 
-      // Draw one initial frame before starting MediaRecorder
       recEngine.cropCtx.fillStyle = '#1a1a1a';
       recEngine.cropCtx.fillRect(0, 0, targetW, targetH);
 
       const canvasStream = recEngine.cropCanvas.captureStream(30);
       const finalStream = new MediaStream([...canvasStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
 
-      // Robust try/catch loop over candidate MIME types so hardware encoder rejections fall back cleanly
       let recorder = null;
       let chosen = null;
       let lastRecErr = null;
 
       for (const cand of MIME_CANDIDATES) {
-        if (cand.mime && (!window.MediaRecorder || !MediaRecorder.isTypeSupported(cand.mime))) {
-          continue;
-        }
+        if (cand.mime && (!window.MediaRecorder || !MediaRecorder.isTypeSupported(cand.mime))) continue;
         try {
           const opts = {
             videoBitsPerSecond: is1080 ? 5_000_000 : 2_500_000,
@@ -4497,13 +4907,11 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       }, 1000);
 
       updateRecordingUI();
-      showToast(`Recording started (${state.hardware.quality} ${recEngine.extension.toUpperCase()}).`, 'success');
+      showToast(`Recording live (${state.hardware.quality} ${recEngine.extension.toUpperCase()}). Press Shift+S to stop.`, 'success');
     } catch (err) {
       console.error('Recording pipeline failed:', err);
-      showToast(`${err?.name || 'Recording Error'}: ${err?.message || String(err)}`, 'error');
-      // Clean up partial streams
+      showToast(`Recording failed — ${err?.name || 'Error'}: ${err?.message || String(err)}`, 'error');
       if (recEngine.displayStream) { recEngine.displayStream.getTracks().forEach(t => t.stop()); recEngine.displayStream = null; }
-      if (recEngine.micStream) { recEngine.micStream.getTracks().forEach(t => t.stop()); recEngine.micStream = null; }
       if (recEngine.audioCtx) { try { recEngine.audioCtx.close(); } catch (_) {} recEngine.audioCtx = null; }
       recEngine.isRecording = false;
       updateRecordingUI();
@@ -4576,9 +4984,16 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
     stopAllTTS();
 
     if (recEngine.recorder && recEngine.recorder.state !== 'inactive') recEngine.recorder.stop();
-    if (recEngine.displayStream) { recEngine.displayStream.getTracks().forEach(t => t.stop()); recEngine.displayStream = null; }
-    if (recEngine.micStream) { recEngine.micStream.getTracks().forEach(t => t.stop()); recEngine.micStream = null; }
-    if (recEngine.audioCtx) { try { recEngine.audioCtx.close(); } catch (_) {} recEngine.audioCtx = null; }
+
+    // ONLY stop displayStream & temporary recording AudioContext — KEEP sharedMicStream & localCamStream ALIVE!
+    if (recEngine.displayStream) {
+      recEngine.displayStream.getTracks().forEach(t => t.stop());
+      recEngine.displayStream = null;
+    }
+    if (recEngine.audioCtx) {
+      try { recEngine.audioCtx.close(); } catch (_) {}
+      recEngine.audioCtx = null;
+    }
 
     document.getElementById('btn-vu-sys').style.width = '0%';
     document.getElementById('dir-vu-sys').style.width = '0%';
@@ -4593,13 +5008,21 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
     const startBtn = document.getElementById('dir-btn-rec-start');
     const pauseBtn = document.getElementById('dir-btn-rec-pause');
     const stopBtn = document.getElementById('dir-btn-rec-stop');
+    const stopHint = document.getElementById('dir-stop-hint');
     const pill = document.getElementById('zoom-rec-pill');
     const zBtn = document.getElementById('zoom-btn-record');
+    const resetBtn = document.getElementById('btn-quick-reset');
+    const rehearseBtn = document.getElementById('btn-rehearse');
+
+    const busy = recEngine.isRecording || recEngine.isCountingDown;
+    resetBtn.disabled = busy;
+    rehearseBtn.disabled = busy;
 
     if (recEngine.isRecording) {
       startBtn.classList.add('hidden');
       pauseBtn.classList.remove('hidden');
       stopBtn.classList.remove('hidden');
+      stopHint.classList.remove('hidden');
       pauseBtn.textContent = recEngine.isPaused ? 'Resume' : 'Pause';
       pill.classList.remove('hidden');
       pill.classList.toggle('paused', recEngine.isPaused);
@@ -4610,10 +5033,12 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       startBtn.classList.remove('hidden');
       pauseBtn.classList.add('hidden');
       stopBtn.classList.add('hidden');
+      stopHint.classList.add('hidden');
       pill.classList.add('hidden');
       zBtn.classList.remove('rec-active');
       document.getElementById('lbl-zoom-rec').textContent = 'Record';
     }
+    updateFullscreenHint();
   }
 
   function assembleAndOpenReplayModal() {
@@ -4663,8 +5088,13 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
     document.getElementById('meta-disclosure').value = state.meta.disclosure;
     document.getElementById('transcript-input').value = state.transcriptText;
     document.getElementById('chk-mirror-cam').checked = state.hardware.mirrorCam;
+    document.getElementById('slider-cam-zoom').value = String(state.hardware.camZoom || 1.0);
+    document.getElementById('lbl-cam-zoom').textContent = `${Number(state.hardware.camZoom || 1.0).toFixed(2)}x`;
+    document.getElementById('slider-cam-pan').value = String(state.hardware.camPanY || 0);
+    document.getElementById('lbl-cam-pan').textContent = `${state.hardware.camPanY || 0}%`;
     document.getElementById('opt-720p').classList.toggle('active', state.hardware.quality === '720p');
     document.getElementById('opt-1080p').classList.toggle('active', state.hardware.quality === '1080p');
+    applyWebcamFraming();
   }
 
   function updatePreflightIndicators() {
@@ -4928,6 +5358,7 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       return;
     }
     stopAllTTS();
+    stopRehearsalMode(false);
     state.studio.view = 'studio';
     state.studio.activeTurnIdx = 0;
     state.studio.disclosureSpoken = false;
@@ -4953,11 +5384,16 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
   }
 
   function exitMeetingStudio() {
+    if (recEngine.isCountingDown) {
+      cancelPrivateCountdown();
+      return;
+    }
     if (recEngine.isRecording) {
       stopRecordingAndReview();
       return;
     }
     stopAllTTS();
+    stopRehearsalMode(false);
     state.studio.view = 'lobby';
     if (document.fullscreenElement && document.exitFullscreen) {
       document.exitFullscreen().catch(() => {});
@@ -5018,6 +5454,15 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       closeAllDirectorPopovers();
       document.getElementById('input-import-json').click();
     });
+    document.getElementById('btn-lobby-copy-minutes').addEventListener('click', () => {
+      closeAllDirectorPopovers();
+      copyMeetingMinutes(false);
+    });
+    document.getElementById('btn-lobby-dl-minutes').addEventListener('click', () => {
+      closeAllDirectorPopovers();
+      downloadMeetingMinutes(false);
+    });
+
     document.getElementById('input-import-json').addEventListener('change', async e => {
       const f = e.target.files[0];
       if (!f) return;
@@ -5100,27 +5545,51 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       scheduleSave();
     });
 
+    // Tab 3: Hardware, Webcam Framing & Slides
     document.getElementById('btn-refresh-devices').addEventListener('click', async () => {
       await populateDeviceDropdowns();
-      await startLocalMedia();
+      await startLocalCamera();
+      await startSharedMicrophone();
       showToast('Devices refreshed.', 'info');
     });
     document.getElementById('select-camera').addEventListener('change', async e => {
       state.hardware.cameraId = e.target.value;
       scheduleSave();
-      await startLocalMedia();
+      await startLocalCamera();
     });
     document.getElementById('select-mic').addEventListener('change', async e => {
       state.hardware.micId = e.target.value;
       scheduleSave();
-      await startLocalMedia();
+      await startSharedMicrophone();
     });
     document.getElementById('chk-mirror-cam').addEventListener('change', e => {
       state.hardware.mirrorCam = e.target.checked;
-      document.getElementById('lobby-webcam-video').classList.toggle('mirrored', state.hardware.mirrorCam);
-      attachHumanVideoToStage();
+      applyWebcamFraming();
       scheduleSave();
     });
+    document.getElementById('slider-cam-zoom').addEventListener('input', e => {
+      state.hardware.camZoom = parseFloat(e.target.value);
+      document.getElementById('lbl-cam-zoom').textContent = `${state.hardware.camZoom.toFixed(2)}x`;
+      applyWebcamFraming();
+      scheduleSave();
+    });
+    document.getElementById('slider-cam-pan').addEventListener('input', e => {
+      state.hardware.camPanY = parseInt(e.target.value, 10);
+      document.getElementById('lbl-cam-pan').textContent = `${state.hardware.camPanY}%`;
+      applyWebcamFraming();
+      scheduleSave();
+    });
+    document.getElementById('btn-reset-cam-frame').addEventListener('click', () => {
+      state.hardware.camZoom = 1.0;
+      state.hardware.camPanY = 0;
+      document.getElementById('slider-cam-zoom').value = '1.0';
+      document.getElementById('lbl-cam-zoom').textContent = '1.00x';
+      document.getElementById('slider-cam-pan').value = '0';
+      document.getElementById('lbl-cam-pan').textContent = '0%';
+      applyWebcamFraming();
+      scheduleSave();
+    });
+
     document.querySelectorAll('.seg-quality button').forEach(btn => {
       btn.addEventListener('click', () => {
         state.hardware.quality = btn.dataset.quality;
@@ -5139,7 +5608,12 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
     dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('dragover'); handleUploadedFiles(e.dataTransfer.files); });
     fi.addEventListener('change', e => { handleUploadedFiles(e.target.files); e.target.value = ''; });
 
+    // Director Toolbar
     document.getElementById('btn-back-lobby').addEventListener('click', exitMeetingStudio);
+    document.getElementById('btn-cancel-countdown').addEventListener('click', cancelPrivateCountdown);
+    document.getElementById('btn-rehearse').addEventListener('click', toggleRehearsalMode);
+    document.getElementById('btn-quick-reset').addEventListener('click', quickRetakeReset);
+
     document.getElementById('btn-toggle-dock').addEventListener('click', () => {
       state.studio.dockMode = state.studio.dockMode === 'top' ? 'right' : 'top';
       applyDockMode();
@@ -5217,7 +5691,11 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
     });
     document.getElementById('btn-cue-prev').addEventListener('click', triggerPrevTurn);
     document.getElementById('btn-cue-next').addEventListener('click', triggerNextTurn);
-    document.getElementById('btn-cue-stop').addEventListener('click', () => { stopAllTTS(); showToast('AI silenced.', 'info'); });
+    document.getElementById('btn-cue-stop').addEventListener('click', () => {
+      stopAllTTS();
+      stopRehearsalMode(false);
+      showToast('AI silenced.', 'info');
+    });
 
     document.querySelectorAll('#backchannel-pad .bc-chip').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -5320,15 +5798,19 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
     document.getElementById('btn-precapture-cancel').addEventListener('click', () => document.getElementById('modal-precapture').classList.add('hidden'));
     document.getElementById('btn-precapture-go').addEventListener('click', beginCaptureSequence);
 
-    document.getElementById('btn-sysaudio-continue').addEventListener('click', async () => {
+    document.getElementById('btn-sysaudio-continue').addEventListener('click', () => {
       document.getElementById('modal-no-sysaudio').classList.add('hidden');
-      await finalizeAndStartMediaRecorder();
+      startPrivateCountdownThenRecord();
     });
     document.getElementById('btn-sysaudio-retry').addEventListener('click', () => {
       document.getElementById('modal-no-sysaudio').classList.add('hidden');
       if (recEngine.displayStream) { recEngine.displayStream.getTracks().forEach(t => t.stop()); recEngine.displayStream = null; }
       beginCaptureSequence();
     });
+
+    // Replay Modal Actions & Minutes Export
+    document.getElementById('btn-replay-copy-minutes').addEventListener('click', () => copyMeetingMinutes(true));
+    document.getElementById('btn-replay-dl-minutes').addEventListener('click', () => downloadMeetingMinutes(true));
 
     document.getElementById('btn-replay-save').addEventListener('click', () => {
       if (!recEngine.lastBlobUrl) return;
@@ -5361,10 +5843,21 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       showToast('Ready for next take.', 'info');
     });
 
+    // Global Keyboard Shortcuts (Studio Mode Only, Ignored in Inputs)
     window.addEventListener('keydown', e => {
       if (state.studio.view !== 'studio') return;
       const tag = (document.activeElement?.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || document.activeElement?.isContentEditable) return;
+
+      // Shift+S stops active recording cleanly from anywhere in Studio
+      if (e.shiftKey && (e.key === 'S' || e.key === 's') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (recEngine.isRecording) {
+          e.preventDefault();
+          stopRecordingAndReview();
+          return;
+        }
+      }
+
       if (!document.getElementById('modal-replay').classList.contains('hidden')) return;
       if (!document.getElementById('modal-precapture').classList.contains('hidden')) return;
 
@@ -5375,10 +5868,14 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
         e.preventDefault();
         triggerPrevTurn();
       } else if (e.key === 'Escape') {
-        if (ttsEngine.isSpeaking) {
+        if (recEngine.isCountingDown) {
+          e.preventDefault();
+          cancelPrivateCountdown();
+        } else if (ttsEngine.isSpeaking || state.studio.rehearsing) {
           e.preventDefault();
           stopAllTTS();
-          showToast('AI silenced.', 'info');
+          stopRehearsalMode(false);
+          showToast('Playback stopped.', 'info');
         }
       } else if (e.key === 'm' || e.key === 'M') {
         e.preventDefault();
@@ -5409,7 +5906,11 @@ Supported voice hints: voice:Natasha, voice:William, voice:au-female, voice:au-m
       updateFullscreenHint();
       if (state.studio.view === 'studio') resizeZoomStageTo16x9();
     });
-    window.addEventListener('beforeunload', stopAllTTS);
+    window.addEventListener('beforeunload', () => {
+      stopAllTTS();
+      stopSharedMicStream();
+      if (localCamStream) localCamStream.getTracks().forEach(t => t.stop());
+    });
   }
 
   function stepPdfPage(delta) {
