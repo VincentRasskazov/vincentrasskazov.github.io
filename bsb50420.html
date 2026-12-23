@@ -167,6 +167,11 @@
     .btn-danger-ghost:hover:not(:disabled) {
       background: rgba(224, 40, 40, 0.14);
     }
+    .btn-toggle-on {
+      background: rgba(14, 113, 235, 0.2);
+      border: 1px solid rgba(14, 113, 235, 0.5);
+      color: #fff;
+    }
 
     /* Status Pill */
     .status-pill {
@@ -202,6 +207,40 @@
     }
     .status-pill.offline .status-dot {
       background: var(--amber);
+    }
+
+    /* Switch Row inside Popover */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .toggle-row-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+    .toggle-row-title {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+    .toggle-row-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+    .toggle-row input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
     /* ================================================================
@@ -968,7 +1007,7 @@
       border: 1px solid var(--border);
       border-radius: 5px;
       color: var(--text-primary);
-      max-width: 190px;
+      max-width: 185px;
     }
 
     .rec-btn {
@@ -1007,8 +1046,8 @@
       position: absolute;
       top: 48px;
       right: 12px;
-      width: 300px;
-      max-height: 360px;
+      width: 315px;
+      max-height: 440px;
       overflow-y: auto;
       background: var(--bg-elevated);
       border: 1px solid var(--border-strong);
@@ -1477,7 +1516,7 @@
       border: 2px solid transparent;
       min-height: 0;
       min-width: 0;
-      transition: border-color 0.14s ease;
+      transition: border-color 0.12s ease;
     }
     .zoom-tile.speaking {
       border-color: var(--green);
@@ -1954,7 +1993,7 @@
           <div class="editor-toolbar">
             <div class="editor-toolbar-left">
               <span class="editor-hint">
-                Directives: <code>@unit</code> <code>@title</code> <code>@human</code> <code>@B Name | Role | voice:Natasha</code> <code>@check</code> <code>@pronounce</code>
+                Directives: <code>@unit</code> <code>@title</code> <code>@human</code> <code>@B Name | Role | voice:Natasha</code> <code>@check</code> <code>@pronounce</code> &middot; Mid-turn: <code>[PAUSE 1.2s]</code>
               </span>
             </div>
             <button id="btn-copy-prompt" class="btn btn-secondary btn-sm" type="button">
@@ -2018,7 +2057,7 @@
               <div class="panel-header">
                 <div>
                   <div class="panel-title">Voice Engine</div>
-                  <div class="panel-subtitle">Connect to your local Python Edge-TTS bridge for recordable digital MP3 mixing + exact word boundaries.</div>
+                  <div class="panel-subtitle">Local Edge-TTS bridge with automatic silence trimming, loudness normalisation, and Zoom Call EQ.</div>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                   <span id="tab2-bridge-pill" class="status-pill offline"><span class="status-dot"></span><span>Checking bridge...</span></span>
@@ -2046,7 +2085,7 @@
               <div class="panel-header">
                 <div>
                   <div class="panel-title">Cast &amp; Neural Voices</div>
-                  <div class="panel-subtitle">Adult Australian neural voices (Natasha, William, Freya, Darren) are prioritised automatically.</div>
+                  <div class="panel-subtitle">Adult Australian neural voices default to natural workplace pace (1.14x female, 1.12x male).</div>
                 </div>
                 <button id="btn-auto-voices" class="btn btn-secondary btn-sm" type="button">Auto-Assign Adult AU Voices</button>
               </div>
@@ -2198,6 +2237,7 @@
             <span id="btn-record-label">Record</span>
           </button>
 
+          <button id="btn-auto-chain" class="btn btn-secondary btn-sm" type="button" title="Automatically chain consecutive AI turns (never skips YOU)">Auto-Chain: ON</button>
           <button id="btn-rehearse" class="btn btn-secondary btn-sm" type="button" title="Dry-run AI turns & cues without recording">Rehearse</button>
           <button id="btn-quick-reset" class="btn btn-ghost btn-sm" type="button" title="Reset turn, timer, chat, and screen share for a fresh take">Reset</button>
 
@@ -2235,7 +2275,7 @@
       </div>
 
       <div id="pop-mixer" class="dir-popover hidden">
-        <div class="dir-popover-title">Digital Audio Mixer <button class="btn btn-ghost btn-sm" onclick="closeAllPopovers()">&times;</button></div>
+        <div class="dir-popover-title">Audio Mixer &amp; Call Realism <button class="btn btn-ghost btn-sm" onclick="closeAllPopovers()">&times;</button></div>
         <div class="field">
           <label>Mic Level (<span id="mix-mic-val">100%</span>)</label>
           <input id="mix-mic-gain" type="range" min="0" max="2" step="0.05" value="1" />
@@ -2250,6 +2290,24 @@
           <label>Global TTS Speed (<span id="mix-rate-val">1.00x</span>)</label>
           <input id="mix-tts-rate" type="range" min="0.8" max="1.3" step="0.05" value="1" />
         </div>
+        <div class="field">
+          <label>Auto-Chain Handover Beat (<span id="mix-gap-val">320–480ms</span>)</label>
+          <input id="mix-chain-gap" type="range" min="200" max="750" step="20" value="400" />
+        </div>
+        <label class="toggle-row">
+          <div class="toggle-row-text">
+            <span class="toggle-row-title">Zoom Call EQ (VoIP Polish)</span>
+            <span class="toggle-row-sub">120Hz HP + 2.6kHz presence + 7.2kHz LP + comp</span>
+          </div>
+          <input id="toggle-zoom-eq" type="checkbox" checked />
+        </label>
+        <label class="toggle-row">
+          <div class="toggle-row-text">
+            <span class="toggle-row-title">Auto-Mute AI After Speaking</span>
+            <span class="toggle-row-sub">Off = stay unmuted like small live Zoom calls</span>
+          </div>
+          <input id="toggle-auto-mute" type="checkbox" />
+        </label>
       </div>
 
       <!-- Private 3-2-1 Countdown Overlay (never visible on #zoom-stage) -->
@@ -2536,14 +2594,14 @@
 @check Summarise agreed action items, owners, and deadlines
 @pronounce KPIs = K P eyes
 @pronounce SLA = S L A
-@B Claire Chen | Account Director | voice:Natasha | rate:1.02 | pitch:1.0 | #059669
-@C David Patel | Supply Chain Lead | voice:William | rate:0.98 | pitch:0.96 | #7c3aed
+@B Claire Chen | Account Director | voice:Natasha | #059669
+@C David Patel | Supply Chain Lead | voice:William | #7c3aed
 
 YOU: Good morning Claire and David, thanks for jumping on today to review our Q3 supplier agreement and SLA targets. [REACT 👋]
 B: Morning Alex, great to see you both. I've reviewed the updated volume forecast and we're keen to lock in a workable arrangement for Q3.
 C: Thanks Alex. From the operations side, our main focus today is tightening on-time delivery KPIs and clarifying turnaround windows for urgent orders. [CHAT C: Shared Q2 delivery metrics summary in our notes]
 YOU: That aligns closely with our priorities. We're proposing a 98 percent on-time benchmark with a 48-hour dispatch window, in exchange for committing to a 15 percent volume uplift.
-B: A 15 percent uplift definitely gives us room to move on unit pricing. If we lock that commitment in for two quarters, we can reduce the base rate by 4 percent. [PAUSE 1s]
+B: A 15 percent uplift definitely gives us room to move on unit pricing. [PAUSE 0.8s] If we lock that commitment in for two quarters, we can reduce the base rate by 4 percent.
 YOU: That's a constructive starting point, Claire. David, if we approve the 48-hour SLA on core SKUs, does your warehouse team have the buffer to absorb peak weeks?
 C: Yes, provided we receive rolling 14-day forecasts every Monday. That lets us allocate stock ahead of time without paying rush freight. [REACT 👍]
 YOU: Agreed. So to summarise our action items: I will send the updated 14-day forecast template by Friday, Claire will issue the revised 4 percent discount addendum by Tuesday, and David will confirm the 98 percent KPI reporting dashboard by next Wednesday.
@@ -2557,7 +2615,7 @@ C: All set on my end too. Thanks everyone, speak soon.`;
 @disclosure This roleplay meeting is being recorded for assessment purposes.
 @check State meeting purpose and confirm agenda
 @check Confirm agreed actions, owners, and due dates
-@B Sarah Jenkins | Senior Consultant | voice:Natasha | rate:1.0 | pitch:1.0 | #059669
+@B Sarah Jenkins | Senior Consultant | voice:Natasha | #059669
 
 YOU: Hi Sarah, thanks for making time to meet today.
 B: Thanks for setting this up! Ready whenever you are to walk through the key points.
@@ -2573,10 +2631,10 @@ YOU: Let's review our main objectives and agree on next steps before we wrap up.
 @check <Rubric criterion 1>
 @check <Rubric criterion 2>
 @pronounce <Acronym> = <Spoken form>
-@B <AI Coworker 1 Name> | <Role> | voice:Natasha | rate:1.0 | pitch:1.0 | #059669
-@C <AI Coworker 2 Name> | <Role> | voice:William | rate:0.98 | pitch:1.0 | #7c3aed
+@B <AI Coworker 1 Name> | <Role> | voice:Natasha | #059669
+@C <AI Coworker 2 Name> | <Role> | voice:William | #7c3aed
 
-Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optional inline cues at the end of a line: [SLIDE 2], [SHARE: filename.pdf], [STOP SHARE], [PAUSE 1.5s], [CHAT B: short message], [REACT 👍].`;
+Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optional inline cues anywhere in a line: [SLIDE 2], [SHARE: filename.pdf], [STOP SHARE], [PAUSE 1.0s], [CHAT B: short message], [REACT 👍].`;
 
     /* ================================================================
        APPLICATION STATE & MULTI-UNIT LIBRARY
@@ -2584,9 +2642,9 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
     let library = {
       activeProjectId: null,
       globalPrefs: {
-        voiceEngine: 'bridge', // 'bridge' | 'browser'
+        voiceEngine: 'bridge',
         bridgeUrl: 'http://127.0.0.1:8765',
-        captureMode: 'canvas', // Default: Direct Canvas (Zero Popup — Recommended)
+        captureMode: 'canvas',
         quality: '720p',
         layout: 'top',
         camZoom: 1.0,
@@ -2595,7 +2653,11 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         selectedMicId: '',
         micGain: 1.0,
         aiGain: 1.0,
-        ttsRateMult: 1.0
+        ttsRateMult: 1.0,
+        autoChain: true,
+        chainGapBaseMs: 400, // natural 320-480ms beat (+/- 80ms)
+        zoomEqEnabled: true,
+        autoMuteAI: false
       },
       projects: []
     };
@@ -2604,7 +2666,7 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       rawScript: SAMPLE_SCRIPT,
       meta: { unit: '', title: '', meeting: '', disclosure: '' },
       human: { id: 'YOU', name: 'Alex Morgan', role: 'Operations Manager', color: '#0E71EB' },
-      speakers: {}, // { B: { id, name, role, voiceURI, voiceHint, rate, pitch, color } }
+      speakers: {}, // { B: { id, name, role, voiceURI, voiceHint, rate, hasExplicitRate, pitch, color } }
       checks: [],
       checkDone: {},
       pronounce: {},
@@ -2614,30 +2676,44 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
 
     // Bridge & Voices state
     let bridgeOnline = false;
-    let bridgeVoices = []; // [{ id, name, locale, gender }]
+    let bridgeVoices = [];
     let browserVoices = [];
     const ttsAudioCache = new Map(); // key -> { buffer: AudioBuffer, boundaries: [] }
+    const inflightFetches = new Map(); // key -> Promise
     let isPreGenerating = false;
+    let bgPrefetchQueue = [];
+    let bgPrefetchRunning = false;
+    let priorityFetchCount = 0;
 
-    // Persistent Master Web Audio Engine (Single AudioContext for Mic + Bridge AI Mixing)
+    // Persistent Master Web Audio Engine + Zoom Call EQ Chain
     let studioAudioCtx = null;
     let recordAudioDest = null;
     let micSourceNode = null;
     let micGainNode = null;
     let micAnalyser = null;
     let aiMasterGain = null;
+    let eqHighpass = null;
+    let eqPresence = null;
+    let eqLowpass = null;
+    let eqCompressor = null;
     let aiAnalyser = null;
     let vuAnimRaf = null;
+
+    // Real-time amplitude-driven active speaker border state
+    let aiSpeakingHoldUntil = 0;
+    let aiActiveBorderSpeakerId = null;
+    let speakerHasSpoken = {};
+    let remuteTimers = {};
 
     // Active hardware streams (kept alive across takes!)
     let sharedMicStream = null;
     let localCamStream = null;
 
     // Studio runtime state
-    let uploadedDocs = []; // { id, name, type:'pdf'|'docx'|'image', pdfDoc?, pageCount?, html?, plainBlocks?, imgEl?, dataUrl? }
-    let activeShare = null; // { doc, page: 1 }
+    let uploadedDocs = [];
+    let activeShare = null;
     let currentTurnIndex = -1;
-    let prompterMode = 'focus'; // 'focus' | 'full'
+    let prompterMode = 'focus';
     let isMicMuted = false;
     let isCamOff = false;
     let isChatOpen = false;
@@ -2646,17 +2722,21 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
     let meetingStartTime = null;
     let meetingTimerInt = null;
     let reviewMarkers = [];
-    let floatingReactions = []; // { emoji, xFrac, startMs }
+    let floatingReactions = [];
 
-    // Playback & Highlighting state
-    let activeSpeakingSpeakerId = null;
-    let activeAudioSource = null;
+    // Strict Playback Session Token & Handles (eliminates race conditions & double-skips)
+    let playbackToken = 0;
+    let activeSource = null;
+    let autoChainTimer = null;
+    let pauseTimer = null;
+    let unmuteTimer = null;
     let activeHighlightRaf = null;
     let ttsFallbackTimer = null;
-    let ttsSpeakGen = 0;
-    let isRehearsing = false;
     let rehearsalTimer = null;
-    let speakerMicState = {}; // { B: 'muted'|'unmuted'|'speaking' }
+    let activeSpeakingSpeakerId = null;
+    let isRehearsing = false;
+    let speakerMicState = {}; // { B: 'muted'|'unmuted' }
+    let lastAdvanceMs = 0;
 
     // Recording state
     let isRecording = false;
@@ -2743,8 +2823,15 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       return (library.globalPrefs.voiceEngine || 'bridge') === 'bridge';
     }
 
+    function getNaturalChainDelayMs() {
+      const base = library.globalPrefs.chainGapBaseMs || 400;
+      // Natural conversational beat: base +/- 80ms (default 320ms - 480ms)
+      const jitter = Math.round((Math.random() * 160) - 80);
+      return Math.max(120, base + jitter);
+    }
+
     /* ================================================================
-       PERSISTENT MASTER AUDIO CONTEXT (MIC + EDGE-TTS DIGITAL MIXER)
+       PERSISTENT MASTER AUDIO CONTEXT + ZOOM CALL EQ CHAIN
     ================================================================ */
     async function ensureStudioAudioCtx() {
       if (!studioAudioCtx) {
@@ -2759,16 +2846,43 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         osc.connect(oscGain).connect(recordAudioDest);
         osc.start();
 
-        // AI Master Gain -> AI Analyser -> BOTH speakers (destination) AND recording stream (recordAudioDest)
+        // AI Master Gain + Zoom Call EQ Chain
         aiMasterGain = studioAudioCtx.createGain();
         aiMasterGain.gain.value = library.globalPrefs.aiGain ?? 1.0;
+
+        eqHighpass = studioAudioCtx.createBiquadFilter();
+        eqHighpass.type = 'highpass';
+        eqHighpass.frequency.value = 120;
+
+        eqPresence = studioAudioCtx.createBiquadFilter();
+        eqPresence.type = 'peaking';
+        eqPresence.frequency.value = 2600;
+        eqPresence.Q.value = 1.0;
+        eqPresence.gain.value = 2.0;
+
+        eqLowpass = studioAudioCtx.createBiquadFilter();
+        eqLowpass.type = 'lowpass';
+        eqLowpass.frequency.value = 7200;
+
+        eqCompressor = studioAudioCtx.createDynamicsCompressor();
+        eqCompressor.threshold.value = -18;
+        eqCompressor.knee.value = 12;
+        eqCompressor.ratio.value = 3;
+        eqCompressor.attack.value = 0.008;
+        eqCompressor.release.value = 0.15;
+
+        eqHighpass.connect(eqPresence);
+        eqPresence.connect(eqLowpass);
+        eqLowpass.connect(eqCompressor);
+
         aiAnalyser = studioAudioCtx.createAnalyser();
         aiAnalyser.fftSize = 256;
-        aiMasterGain.connect(aiAnalyser);
         aiAnalyser.connect(studioAudioCtx.destination);
         aiAnalyser.connect(recordAudioDest);
 
-        // Mic Gain -> Mic Analyser -> recordAudioDest ONLY (NEVER to destination, zero feedback)
+        rewireAiAudioChain();
+
+        // Mic Gain -> Mic Analyser -> recordAudioDest ONLY (NEVER to destination)
         micGainNode = studioAudioCtx.createGain();
         micGainNode.gain.value = isMicMuted ? 0 : (library.globalPrefs.micGain ?? 1.0);
         micAnalyser = studioAudioCtx.createAnalyser();
@@ -2782,6 +2896,19 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         try { await studioAudioCtx.resume(); } catch (_) {}
       }
       return studioAudioCtx;
+    }
+
+    function rewireAiAudioChain() {
+      if (!aiMasterGain || !aiAnalyser || !eqHighpass || !eqCompressor) return;
+      try { aiMasterGain.disconnect(); } catch (_) {}
+      try { eqCompressor.disconnect(); } catch (_) {}
+
+      if (library.globalPrefs.zoomEqEnabled !== false) {
+        aiMasterGain.connect(eqHighpass);
+        eqCompressor.connect(aiAnalyser);
+      } else {
+        aiMasterGain.connect(aiAnalyser);
+      }
     }
 
     function connectMicToStudioGraph(stream) {
@@ -2799,15 +2926,18 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
     function startMasterVuLoop() {
       if (vuAnimRaf) cancelAnimationFrame(vuAnimRaf);
       const micData = new Uint8Array(micAnalyser.frequencyBinCount);
-      const aiData = new Uint8Array(aiAnalyser.frequencyBinCount);
+      const aiFreqData = new Uint8Array(aiAnalyser.frequencyBinCount);
+      const aiTimeData = new Float32Array(aiAnalyser.fftSize);
 
       const tick = () => {
+        const now = performance.now();
+
+        // 1. Human Mic VU & Speaking Border
         if (micAnalyser) {
           micAnalyser.getByteFrequencyData(micData);
           let sum = 0;
           for (let i = 0; i < micData.length; i++) sum += micData[i];
-          const avg = sum / micData.length;
-          const pct = Math.min(100, Math.round((avg / 90) * 100));
+          const pct = Math.min(100, Math.round((sum / micData.length / 90) * 100));
 
           const lobbyBar = $('lobby-vu-fill');
           const studioBar = $('studio-vu-fill');
@@ -2831,18 +2961,62 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
           }
         }
 
+        // 2. AI Coworker VU + Real-Time Amplitude-Driven Green Border (280ms hold/release tail)
         if (aiAnalyser) {
-          aiAnalyser.getByteFrequencyData(aiData);
-          let sum = 0;
-          for (let i = 0; i < aiData.length; i++) sum += aiData[i];
-          const pct = Math.min(100, Math.round((sum / aiData.length / 85) * 100));
+          aiAnalyser.getByteFrequencyData(aiFreqData);
+          let fSum = 0;
+          for (let i = 0; i < aiFreqData.length; i++) fSum += aiFreqData[i];
+          const aiPct = Math.min(100, Math.round((fSum / aiFreqData.length / 85) * 100));
           const aiBar = $('studio-ai-vu-fill');
-          if (aiBar) aiBar.style.width = pct + '%';
+          if (aiBar) aiBar.style.width = aiPct + '%';
+
+          // Time-domain RMS for crisp speech-gated border
+          aiAnalyser.getFloatTimeDomainData(aiTimeData);
+          let sq = 0;
+          for (let i = 0; i < aiTimeData.length; i++) sq += aiTimeData[i] * aiTimeData[i];
+          const rms = Math.sqrt(sq / aiTimeData.length);
+
+          if (activeSpeakingSpeakerId && rms > 0.015) {
+            aiSpeakingHoldUntil = now + 280;
+          }
+
+          const newBorderId = (activeSpeakingSpeakerId && now < aiSpeakingHoldUntil)
+            ? activeSpeakingSpeakerId
+            : null;
+
+          // Browser preview mode fallback (speechSynthesis bypasses Web Audio analyser)
+          const effectiveBorderId = (!isUsingBridge() && activeSpeakingSpeakerId)
+            ? activeSpeakingSpeakerId
+            : newBorderId;
+
+          if (effectiveBorderId !== aiActiveBorderSpeakerId) {
+            const prevId = aiActiveBorderSpeakerId;
+            aiActiveBorderSpeakerId = effectiveBorderId;
+            if (prevId) updateAITileBorderVisual(prevId, false);
+            if (effectiveBorderId) updateAITileBorderVisual(effectiveBorderId, true);
+          }
         }
 
         vuAnimRaf = requestAnimationFrame(tick);
       };
       tick();
+    }
+
+    function updateAITileBorderVisual(spId, isBorderOn) {
+      const tile = document.querySelector(`.zoom-tile[data-id="${CSS.escape(spId)}"]`);
+      if (!tile) return;
+      tile.classList.toggle('speaking', isBorderOn);
+      const icon = tile.querySelector('.tile-mic-icon');
+      if (!icon) return;
+      if (isBorderOn) {
+        icon.className = 'tile-mic-icon speaking';
+        icon.innerHTML = svgMicOn();
+      } else if (speakerMicState[spId] === 'muted') {
+        icon.className = 'tile-mic-icon muted';
+        icon.innerHTML = svgMicOff();
+      } else {
+        icon.className = 'tile-mic-icon hidden-mic';
+      }
     }
 
     /* ================================================================
@@ -2890,15 +3064,22 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       }));
     }
 
+    function getDefaultPaceForVoice(voiceId) {
+      const v = getActiveVoiceList().find(x => x.id === voiceId);
+      const gen = (v && v.gender || '').toLowerCase();
+      if (gen === 'male' || /(william|darren|ken|duncan|neil|tim|ryan|andrew|guy|davis)/i.test(voiceId || '')) {
+        return 1.12;
+      }
+      return 1.14;
+    }
+
     function matchVoiceHint(hint, voices) {
       if (!hint || !voices.length) return null;
       const q = hint.trim().toLowerCase();
 
-      // 1. Exact ID match
       const exact = voices.find(v => v.id.toLowerCase() === q);
       if (exact) return exact.id;
 
-      // 2. Shorthand tags (au-female, au-male, uk-female, us-male, female, male, etc.)
       const adultVoices = voices.filter(v => !CHILD_NOVELTY_RE.test(v.id) && !CHILD_NOVELTY_RE.test(v.name || ''));
       const pool = adultVoices.length ? adultVoices : voices;
 
@@ -2915,7 +3096,6 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         if (found) return found.id;
       }
 
-      // 3. Partial first name / substring match (e.g. "Natasha" -> "en-AU-NatashaNeural")
       const partialAdult = pool.find(v =>
         v.id.toLowerCase().includes(q) || (v.name || '').toLowerCase().includes(q)
       );
@@ -2945,22 +3125,23 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       Object.values(state.speakers).forEach((sp, idx) => {
         const exists = voices.some(v => v.id === sp.voiceURI);
         if (forceAll || !sp.voiceURI || !exists) {
-          // Respect explicit @B ... | voice:... hint first!
+          let chosenId = null;
           if (sp.voiceHint) {
-            const matched = matchVoiceHint(sp.voiceHint, voices);
-            if (matched) {
-              sp.voiceURI = matched;
-              used.add(matched);
-              return;
+            chosenId = matchVoiceHint(sp.voiceHint, voices);
+          }
+          if (!chosenId) {
+            const pick = fallbackPool.find(v => !used.has(v.id)) || fallbackPool[idx % fallbackPool.length];
+            if (pick) chosenId = pick.id;
+          }
+          if (chosenId) {
+            sp.voiceURI = chosenId;
+            used.add(chosenId);
+            if (!sp.hasExplicitRate) {
+              sp.rate = getDefaultPaceForVoice(chosenId);
             }
           }
-          // Otherwise pick next distinct top-ranked adult Australian voice
-          let pick = fallbackPool.find(v => !used.has(v.id));
-          if (!pick) pick = fallbackPool[idx % fallbackPool.length];
-          if (pick) {
-            sp.voiceURI = pick.id;
-            used.add(pick.id);
-          }
+        } else if (!sp.hasExplicitRate && (!sp.rate || sp.rate === 1.0)) {
+          sp.rate = getDefaultPaceForVoice(sp.voiceURI);
         }
       });
     }
@@ -2999,7 +3180,6 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         if (!data || !data.ok) throw new Error('Invalid /health response');
         bridgeOnline = true;
 
-        // Fetch voices whenever bridge comes online
         const vRes = await fetch(`${base}/voices`, { mode: 'cors' });
         if (vRes.ok) {
           const vData = await vRes.json();
@@ -3036,7 +3216,7 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
     }
 
     /* ================================================================
-       PRE-GENERATE AUDIO CACHE & BRIDGE /TTS FETCH + DECODE
+       SILENCE TRIMMING, LOUDNESS NORMALISATION & TTS AUDIO CACHE
     ================================================================ */
     function buildSpokenText(originalText) {
       const merged = { ...BUILTIN_PRONOUNCE, ...state.pronounce };
@@ -3052,7 +3232,8 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
 
     function getSpeakerEffectiveParams(sp) {
       const voiceId = sp.voiceURI || (bridgeVoices[0] ? bridgeVoices[0].id : 'en-AU-NatashaNeural');
-      const rate = Math.min(1.6, Math.max(0.6, (sp.rate || 1.0) * (library.globalPrefs.ttsRateMult || 1.0)));
+      const baseRate = sp.rate || getDefaultPaceForVoice(voiceId);
+      const rate = Math.min(1.6, Math.max(0.6, baseRate * (library.globalPrefs.ttsRateMult || 1.0)));
       const pitch = Math.min(1.5, Math.max(0.7, sp.pitch || 1.0));
       return { voiceId, rate, pitch };
     }
@@ -3061,21 +3242,23 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       return `${voiceId}|${rate.toFixed(2)}|${pitch.toFixed(2)}|${spokenText}`;
     }
 
-    function getTurnCacheKey(turn) {
-      const sp = state.speakers[turn.speakerId];
-      if (!sp) return null;
+    function getSegmentCacheKey(sp, segText) {
       const { voiceId, rate, pitch } = getSpeakerEffectiveParams(sp);
-      const spokenText = buildSpokenText(turn.text || '');
-      return makeTtsCacheKey(voiceId, rate, pitch, spokenText);
+      return makeTtsCacheKey(voiceId, rate, pitch, buildSpokenText(segText || ''));
+    }
+
+    function isTurnFullyCached(turn) {
+      const sp = state.speakers[turn.speakerId];
+      if (!sp) return false;
+      const textSegs = (turn.segments || []).filter(s => s.type === 'text' && s.text.trim());
+      if (!textSegs.length) return true;
+      return textSegs.every(seg => ttsAudioCache.has(getSegmentCacheKey(sp, seg.text)));
     }
 
     function updateCacheBadges() {
       const aiTurns = state.turns.filter(t => !t.isHuman && t.text && t.text.trim());
       let cached = 0;
-      aiTurns.forEach(t => {
-        const k = getTurnCacheKey(t);
-        if (k && ttsAudioCache.has(k)) cached++;
-      });
+      aiTurns.forEach(t => { if (isTurnFullyCached(t)) cached++; });
       const total = aiTurns.length;
       const readySuffix = total > 0 && cached === total ? ' ready' : '';
       const label = `AI Audio: ${cached}/${total}${readySuffix}`;
@@ -3086,9 +3269,7 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         tab2Badge.textContent = label;
         tab2Badge.className = 'status-pill' + (total > 0 && cached === total ? ' online' : '');
       }
-      if (studioLabel) {
-        studioLabel.textContent = label;
-      }
+      if (studioLabel) studioLabel.textContent = label;
     }
 
     function base64ToArrayBuffer(base64) {
@@ -3099,41 +3280,162 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       return bytes.buffer;
     }
 
-    async function fetchAndDecodeBridgeTTS(sp, originalText) {
-      const { voiceId, rate, pitch } = getSpeakerEffectiveParams(sp);
-      const spokenText = buildSpokenText(originalText || '');
-      const key = makeTtsCacheKey(voiceId, rate, pitch, spokenText);
-      if (ttsAudioCache.has(key)) return ttsAudioCache.get(key);
+    // Trim leading/trailing MP3 silence + normalise RMS loudness to ~0.16 (peak <= 0.92)
+    function trimAndNormalizeAudioBuffer(ctx, rawBuf, rawBoundaries) {
+      const sr = rawBuf.sampleRate;
+      const nCh = rawBuf.numberOfChannels;
+      const ch0 = rawBuf.getChannelData(0);
+      const len = ch0.length;
 
-      const ctx = await ensureStudioAudioCtx();
-      const base = getBridgeBaseUrl();
-      const res = await fetch(`${base}/tts`, {
-        method: 'POST',
-        mode: 'cors',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: spokenText,
-          voice: voiceId,
-          rate: Number(rate.toFixed(2)),
-          pitch: Number(pitch.toFixed(2))
-        })
-      });
-      if (!res.ok) {
-        const errTxt = await res.text().catch(() => '');
-        throw new Error(`Bridge /tts HTTP ${res.status} ${errTxt}`);
+      let firstSample = 0;
+      let lastSample = len - 1;
+      const thresh = 0.008;
+
+      while (firstSample < len && Math.abs(ch0[firstSample]) <= thresh) firstSample++;
+      while (lastSample > firstSample && Math.abs(ch0[lastSample]) <= thresh) lastSample--;
+
+      if (firstSample >= lastSample) {
+        return { buffer: rawBuf, boundaries: rawBoundaries || [] };
       }
-      const data = await res.json();
-      if (!data || !data.audioBase64) throw new Error('Bridge returned empty audioBase64');
 
-      const arrayBuf = base64ToArrayBuffer(data.audioBase64);
-      const audioBuffer = await ctx.decodeAudioData(arrayBuf.slice(0));
-      const entry = {
-        buffer: audioBuffer,
-        boundaries: Array.isArray(data.boundaries) ? data.boundaries : []
-      };
-      ttsAudioCache.set(key, entry);
-      updateCacheBadges();
-      return entry;
+      const padLead = Math.round(0.02 * sr); // 20ms lead
+      const padTrail = Math.round(0.04 * sr); // 40ms trail
+      const startSample = Math.max(0, firstSample - padLead);
+      const endSample = Math.min(len, lastSample + padTrail);
+      const trimmedLen = Math.max(1, endSample - startSample);
+      const trimmedLeadSeconds = Math.max(0, (firstSample / sr) - 0.02);
+
+      // Compute RMS & peak across trimmed region for consistent speaker loudness
+      let sumSq = 0;
+      let peak = 0;
+      let count = 0;
+      for (let c = 0; c < nCh; c++) {
+        const src = rawBuf.getChannelData(c);
+        for (let i = startSample; i < endSample; i++) {
+          const v = src[i];
+          const av = Math.abs(v);
+          if (av > peak) peak = av;
+          sumSq += v * v;
+          count++;
+        }
+      }
+
+      const rms = count > 0 ? Math.sqrt(sumSq / count) : 0;
+      let gain = rms > 0.001 ? (0.16 / rms) : 1.0;
+      gain = Math.min(gain, 3.0);
+      if (peak * gain > 0.92) gain = 0.92 / peak;
+
+      const outBuf = ctx.createBuffer(nCh, trimmedLen, sr);
+      for (let c = 0; c < nCh; c++) {
+        const src = rawBuf.getChannelData(c);
+        const dst = outBuf.getChannelData(c);
+        for (let i = 0; i < trimmedLen; i++) {
+          dst[i] = src[startSample + i] * gain;
+        }
+      }
+
+      const shiftedBoundaries = (rawBoundaries || []).map(b => ({
+        ...b,
+        start: Math.max(0, (Number(b.start) || 0) - trimmedLeadSeconds)
+      }));
+
+      return { buffer: outBuf, boundaries: shiftedBoundaries };
+    }
+
+    async function fetchAndDecodeBridgeTTS(sp, segmentText, isPriority = true) {
+      const { voiceId, rate, pitch } = getSpeakerEffectiveParams(sp);
+      const spokenText = buildSpokenText(segmentText || '');
+      const key = makeTtsCacheKey(voiceId, rate, pitch, spokenText);
+
+      if (ttsAudioCache.has(key)) return ttsAudioCache.get(key);
+      if (inflightFetches.has(key)) return inflightFetches.get(key);
+
+      if (isPriority) priorityFetchCount++;
+
+      const promise = (async () => {
+        try {
+          const ctx = await ensureStudioAudioCtx();
+          const base = getBridgeBaseUrl();
+          const res = await fetch(`${base}/tts`, {
+            method: 'POST',
+            mode: 'cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              text: spokenText,
+              voice: voiceId,
+              rate: Number(rate.toFixed(2)),
+              pitch: Number(pitch.toFixed(2))
+            })
+          });
+          if (!res.ok) {
+            const errTxt = await res.text().catch(() => '');
+            throw new Error(`Bridge /tts HTTP ${res.status} ${errTxt}`);
+          }
+          const data = await res.json();
+          if (!data || !data.audioBase64) throw new Error('Bridge returned empty audioBase64');
+
+          const arrayBuf = base64ToArrayBuffer(data.audioBase64);
+          const rawBuf = await ctx.decodeAudioData(arrayBuf.slice(0));
+          const processed = trimAndNormalizeAudioBuffer(ctx, rawBuf, Array.isArray(data.boundaries) ? data.boundaries : []);
+          ttsAudioCache.set(key, processed);
+          updateCacheBadges();
+          return processed;
+        } finally {
+          inflightFetches.delete(key);
+          if (isPriority) priorityFetchCount = Math.max(0, priorityFetchCount - 1);
+        }
+      })();
+
+      inflightFetches.set(key, promise);
+      return promise;
+    }
+
+    // Silent low-concurrency background prefetching for the next 2-3 AI turns
+    function scheduleBackgroundPrefetch(fromTurnIndex, maxTurns = 3) {
+      if (!isUsingBridge() || !bridgeOnline) return;
+      let queued = 0;
+      for (let i = Math.max(0, fromTurnIndex); i < state.turns.length && queued < maxTurns; i++) {
+        const t = state.turns[i];
+        if (!t || t.isHuman) continue;
+        const sp = state.speakers[t.speakerId];
+        if (!sp) continue;
+        const textSegs = (t.segments || []).filter(s => s.type === 'text' && s.text.trim());
+        let addedAny = false;
+        textSegs.forEach(seg => {
+          const key = getSegmentCacheKey(sp, seg.text);
+          if (!ttsAudioCache.has(key) && !inflightFetches.has(key) && !bgPrefetchQueue.some(q => q.key === key)) {
+            bgPrefetchQueue.push({ key, sp, text: seg.text });
+            addedAny = true;
+          }
+        });
+        if (addedAny) queued++;
+      }
+      runBackgroundPrefetchLoop();
+    }
+
+    async function runBackgroundPrefetchLoop() {
+      if (bgPrefetchRunning) return;
+      bgPrefetchRunning = true;
+      try {
+        while (bgPrefetchQueue.length > 0 && isUsingBridge() && bridgeOnline) {
+          // Yield while an active turn is fetching so background work never blocks live playback
+          if (priorityFetchCount > 0) {
+            await new Promise(r => setTimeout(r, 150));
+            continue;
+          }
+          const item = bgPrefetchQueue.shift();
+          if (!item || ttsAudioCache.has(item.key)) continue;
+          try {
+            await fetchAndDecodeBridgeTTS(item.sp, item.text, false);
+          } catch (_) {
+            // Silent fail in background
+            break;
+          }
+          await new Promise(r => setTimeout(r, 60));
+        }
+      } finally {
+        bgPrefetchRunning = false;
+      }
     }
 
     async function preGenerateAllAILines() {
@@ -3166,13 +3468,18 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       for (const turn of aiTurns) {
         const sp = state.speakers[turn.speakerId];
         if (!sp) continue;
-        try {
-          await fetchAndDecodeBridgeTTS(sp, turn.text);
-          okCount++;
-        } catch (err) {
-          console.error('Pre-generate line failed:', err);
-          failCount++;
+        const textSegs = (turn.segments || []).filter(s => s.type === 'text' && s.text.trim());
+        let turnOk = true;
+        for (const seg of textSegs) {
+          try {
+            await fetchAndDecodeBridgeTTS(sp, seg.text, true);
+          } catch (err) {
+            console.error('Pre-generate segment failed:', err);
+            turnOk = false;
+          }
         }
+        if (turnOk) okCount++;
+        else failCount++;
       }
 
       isPreGenerating = false;
@@ -3181,15 +3488,59 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       updateCacheBadges();
 
       if (failCount === 0) {
-        showToast(`Pre-generated ${okCount}/${aiTurns.length} AI lines — ready for 0ms playback!`, 'success');
+        showToast(`Pre-generated ${okCount}/${aiTurns.length} AI lines — trimmed, normalised & ready!`, 'success');
       } else {
         showToast(`Generated ${okCount} lines (${failCount} failed — check bridge console).`, 'warn');
       }
     }
 
     /* ================================================================
-       EXACT WORDBOUNDARY MAPPING & 0ms CLICK-TO-SKIP PLAYBACK
+       CENTRAL PLAYBACK CANCELLATION + EXACT WORDBOUNDARY + [PAUSE Xs]
     ================================================================ */
+    function cancelAllPlayback() {
+      playbackToken++;
+      clearTimeout(autoChainTimer); autoChainTimer = null;
+      clearTimeout(pauseTimer); pauseTimer = null;
+      clearTimeout(unmuteTimer); unmuteTimer = null;
+      clearTimeout(ttsFallbackTimer); ttsFallbackTimer = null;
+      clearTimeout(rehearsalTimer); rehearsalTimer = null;
+
+      if (activeHighlightRaf) {
+        cancelAnimationFrame(activeHighlightRaf);
+        activeHighlightRaf = null;
+      }
+
+      if (activeSource) {
+        const src = activeSource;
+        activeSource = null;
+        src.onended = null;
+        try { src.stop(); } catch (_) {}
+        try { src.disconnect(); } catch (_) {}
+      }
+
+      if (window.speechSynthesis) speechSynthesis.cancel();
+
+      if (activeSpeakingSpeakerId) {
+        const prevSp = activeSpeakingSpeakerId;
+        activeSpeakingSpeakerId = null;
+        aiSpeakingHoldUntil = 0;
+        updateAITileBorderVisual(prevSp, false);
+        if (library.globalPrefs.autoMuteAI) {
+          scheduleSpeakerRemute(prevSp);
+        }
+      }
+    }
+
+    function scheduleSpeakerRemute(spId) {
+      clearTimeout(remuteTimers[spId]);
+      if (!library.globalPrefs.autoMuteAI) return;
+      remuteTimers[spId] = setTimeout(() => {
+        if (activeSpeakingSpeakerId !== spId) {
+          setAISpeakerMicVisual(spId, 'muted');
+        }
+      }, 900);
+    }
+
     function normToken(s) {
       return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     }
@@ -3203,9 +3554,7 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       if (nWords === 0) return { boundaryToWordIdx, wordIdxToStartSec };
 
       if (nBounds === 0) {
-        for (let i = 0; i < nWords; i++) {
-          wordIdxToStartSec[i] = (i / nWords) * durationSec;
-        }
+        for (let i = 0; i < nWords; i++) wordIdxToStartSec[i] = (i / nWords) * durationSec;
         return { boundaryToWordIdx, wordIdxToStartSec };
       }
 
@@ -3215,8 +3564,6 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       for (let b = 0; b < nBounds; b++) {
         const bt = normToken(boundaries[b].text);
         let matchedIdx = -1;
-
-        // Look ahead up to 4 display words for a normalized token match
         const maxLook = Math.min(nWords - 1, cursor + 4);
         for (let w = cursor; w <= maxLook; w++) {
           if (bt && normDisplay[w] && (normDisplay[w] === bt || normDisplay[w].includes(bt) || bt.includes(normDisplay[w]))) {
@@ -3229,9 +3576,7 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
           boundaryToWordIdx[b] = matchedIdx;
           cursor = Math.min(nWords - 1, matchedIdx + 1);
         } else {
-          // Proportional fallback so @pronounce expansions (e.g. KPIs -> K P eyes) never drift
-          const propIdx = Math.min(nWords - 1, Math.floor((b / nBounds) * nWords));
-          boundaryToWordIdx[b] = propIdx;
+          boundaryToWordIdx[b] = Math.min(nWords - 1, Math.floor((b / nBounds) * nWords));
         }
 
         const wIdx = boundaryToWordIdx[b];
@@ -3240,36 +3585,11 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         }
       }
 
-      // Fill any unmapped display words via interpolation / proportional duration
       for (let w = 0; w < nWords; w++) {
-        if (wordIdxToStartSec[w] === null) {
-          wordIdxToStartSec[w] = (w / nWords) * durationSec;
-        }
+        if (wordIdxToStartSec[w] === null) wordIdxToStartSec[w] = (w / nWords) * durationSec;
       }
 
       return { boundaryToWordIdx, wordIdxToStartSec };
-    }
-
-    function stopAllTTS() {
-      ttsSpeakGen++;
-      clearTimeout(ttsFallbackTimer);
-      if (activeHighlightRaf) {
-        cancelAnimationFrame(activeHighlightRaf);
-        activeHighlightRaf = null;
-      }
-      if (activeAudioSource) {
-        try {
-          activeAudioSource.onended = null;
-          activeAudioSource.stop();
-          activeAudioSource.disconnect();
-        } catch (_) {}
-        activeAudioSource = null;
-      }
-      if (window.speechSynthesis) speechSynthesis.cancel();
-      if (activeSpeakingSpeakerId) {
-        setAISpeakerMicVisual(activeSpeakingSpeakerId, 'muted');
-        activeSpeakingSpeakerId = null;
-      }
     }
 
     function highlightWordIndex(wordIdx) {
@@ -3286,94 +3606,148 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       }
     }
 
-    async function speakAITurn(turn, onComplete, startWordIdx = null) {
+    async function speakAITurn(turn, onNaturalComplete, startWordIdx = null) {
       const isJump = startWordIdx !== null;
-      stopAllTTS();
-      const myGen = ttsSpeakGen;
+      cancelAllPlayback();
+      const myToken = playbackToken;
+
       const sp = state.speakers[turn.speakerId];
       if (!sp) {
-        if (onComplete) onComplete();
+        if (onNaturalComplete && myToken === playbackToken) onNaturalComplete(myToken);
         return;
       }
 
-      if (isUsingBridge()) {
-        await speakAITurnBridge(turn, sp, myGen, onComplete, startWordIdx, isJump);
+      // Cancel any pending 900ms re-mute for this speaker & unmute visually immediately
+      clearTimeout(remuteTimers[sp.id]);
+      speakerHasSpoken[sp.id] = true;
+      setAISpeakerMicVisual(sp.id, 'unmuted');
+      activeSpeakingSpeakerId = sp.id;
+
+      const segments = (turn.segments && turn.segments.length)
+        ? turn.segments
+        : [{ type: 'text', text: turn.text || '', wordStartIdx: 0, wordCount: (turn.text || '').split(/\s+/).filter(Boolean).length }];
+
+      // Determine starting segment & local word offset for 0ms mid-sentence click-to-skip
+      let startSegIdx = 0;
+      let startLocalWordIdx = null;
+      if (isJump) {
+        for (let i = 0; i < segments.length; i++) {
+          const seg = segments[i];
+          if (seg.type === 'text' && startWordIdx >= seg.wordStartIdx && startWordIdx < seg.wordStartIdx + seg.wordCount) {
+            startSegIdx = i;
+            startLocalWordIdx = startWordIdx - seg.wordStartIdx;
+            break;
+          }
+        }
+      }
+
+      const runSegments = async () => {
+        if (myToken !== playbackToken) return;
+
+        for (let sIdx = startSegIdx; sIdx < segments.length; sIdx++) {
+          if (myToken !== playbackToken) return;
+          const seg = segments[sIdx];
+
+          if (seg.type === 'pause') {
+            $('prompter-status-text').textContent = `${sp.name} pausing (${seg.seconds}s)...`;
+            await new Promise(resolve => {
+              pauseTimer = setTimeout(resolve, Math.max(50, seg.seconds * 1000));
+            });
+            if (myToken !== playbackToken) return;
+            continue;
+          }
+
+          if (!seg.text || !seg.text.trim()) continue;
+          const localJump = (sIdx === startSegIdx) ? startLocalWordIdx : null;
+
+          if (isUsingBridge()) {
+            await playBridgeSegment(sp, seg, myToken, localJump);
+          } else {
+            await playBrowserSegment(sp, seg, myToken);
+          }
+          if (myToken !== playbackToken) return;
+        }
+
+        // Natural completion of entire turn!
+        if (myToken !== playbackToken) return;
+        const totalWords = (turn.text || '').split(/\s+/).filter(Boolean).length;
+        highlightWordIndex(totalWords);
+        activeSpeakingSpeakerId = null;
+        aiSpeakingHoldUntil = 0;
+        updateAITileBorderVisual(sp.id, false);
+        if (library.globalPrefs.autoMuteAI) {
+          scheduleSpeakerRemute(sp.id);
+        }
+        if (onNaturalComplete) onNaturalComplete(myToken);
+      };
+
+      // Snappy 25ms visual unmute beat on normal start; 0ms on click-to-skip
+      if (isJump) {
+        runSegments();
       } else {
-        speakAITurnBrowser(turn, sp, myGen, onComplete);
+        unmuteTimer = setTimeout(runSegments, 25);
       }
     }
 
-    async function speakAITurnBridge(turn, sp, myGen, onComplete, startWordIdx, isJump) {
-      activeSpeakingSpeakerId = sp.id;
-      setAISpeakerMicVisual(sp.id, isJump ? 'speaking' : 'unmuted');
-
+    async function playBridgeSegment(sp, seg, myToken, localWordJump) {
       let entry;
       try {
-        const cacheKey = getTurnCacheKey(turn);
-        const alreadyCached = cacheKey && ttsAudioCache.has(cacheKey);
-        if (!alreadyCached) {
-          $('prompter-status-text').textContent = `Fetching ${sp.name} audio...`;
+        const key = getSegmentCacheKey(sp, seg.text);
+        if (!ttsAudioCache.has(key)) {
+          $('prompter-status-text').textContent = `Fetching ${sp.name}...`;
         }
-        entry = await fetchAndDecodeBridgeTTS(sp, turn.text);
+        entry = await fetchAndDecodeBridgeTTS(sp, seg.text, true);
       } catch (err) {
-        if (myGen !== ttsSpeakGen) return;
-        console.error('Bridge TTS playback error:', err);
-        setAISpeakerMicVisual(sp.id, 'muted');
-        activeSpeakingSpeakerId = null;
+        if (myToken !== playbackToken) return;
+        console.error('Bridge TTS error:', err);
         $('prompter-status-text').textContent = 'Bridge offline — run: python edge_bridge.py';
         showToast(`Bridge TTS failed: ${err.message}`, 'error', 4500);
-        if (onComplete) onComplete();
         return;
       }
 
-      if (myGen !== ttsSpeakGen) return;
+      if (myToken !== playbackToken) return;
+      const ctx = await ensureStudioAudioCtx();
+      if (myToken !== playbackToken) return;
 
-      const displayWords = (turn.text || '').split(/\s+/).filter(Boolean);
+      const segWords = seg.text.split(/\s+/).filter(Boolean);
       const { boundaryToWordIdx, wordIdxToStartSec } = mapBoundariesToDisplayWords(
-        displayWords,
+        segWords,
         entry.boundaries,
         entry.buffer.duration
       );
 
       let offsetSeconds = 0;
-      if (startWordIdx !== null && startWordIdx >= 0 && startWordIdx < displayWords.length) {
-        offsetSeconds = Math.min(Math.max(0, wordIdxToStartSec[startWordIdx] || 0), Math.max(0, entry.buffer.duration - 0.05));
+      if (localWordJump !== null && localWordJump >= 0 && localWordJump < segWords.length) {
+        offsetSeconds = Math.min(Math.max(0, wordIdxToStartSec[localWordJump] || 0), Math.max(0, entry.buffer.duration - 0.04));
       }
 
-      const startPlayback = async () => {
-        if (myGen !== ttsSpeakGen) return;
-        const ctx = await ensureStudioAudioCtx();
-        if (myGen !== ttsSpeakGen) return;
+      $('prompter-status-text').textContent = `${sp.name} speaking...`;
 
-        setAISpeakerMicVisual(sp.id, 'speaking');
-        $('prompter-status-text').textContent = `${sp.name} speaking (Edge-TTS)...`;
+      await new Promise(resolve => {
+        if (myToken !== playbackToken) return resolve();
 
         const src = ctx.createBufferSource();
         src.buffer = entry.buffer;
         src.connect(aiMasterGain);
-        activeAudioSource = src;
+        activeSource = src;
 
         const playbackStartCtxTime = ctx.currentTime;
         src.start(0, offsetSeconds);
 
-        // Exact WordBoundary highlight rAF loop
         const trackHighlight = () => {
-          if (myGen !== ttsSpeakGen || activeAudioSource !== src) return;
+          if (myToken !== playbackToken || activeSource !== src) return;
           const elapsed = offsetSeconds + (ctx.currentTime - playbackStartCtxTime);
 
           if (entry.boundaries.length > 0) {
             let activeB = 0;
             for (let b = 0; b < entry.boundaries.length; b++) {
-              if (elapsed >= (Number(entry.boundaries[b].start) || 0) - 0.02) {
-                activeB = b;
-              } else {
-                break;
-              }
+              if (elapsed >= (Number(entry.boundaries[b].start) || 0) - 0.02) activeB = b;
+              else break;
             }
-            highlightWordIndex(boundaryToWordIdx[activeB]);
+            highlightWordIndex(seg.wordStartIdx + boundaryToWordIdx[activeB]);
           } else if (entry.buffer.duration > 0) {
-            const propIdx = Math.min(displayWords.length - 1, Math.floor((elapsed / entry.buffer.duration) * displayWords.length));
-            highlightWordIndex(propIdx);
+            const propIdx = Math.min(segWords.length - 1, Math.floor((elapsed / entry.buffer.duration) * segWords.length));
+            highlightWordIndex(seg.wordStartIdx + propIdx);
           }
 
           activeHighlightRaf = requestAnimationFrame(trackHighlight);
@@ -3381,126 +3755,108 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         trackHighlight();
 
         src.onended = () => {
-          if (myGen !== ttsSpeakGen) return;
-          if (activeHighlightRaf) cancelAnimationFrame(activeHighlightRaf);
-          activeAudioSource = null;
-          highlightWordIndex(displayWords.length);
-          // Realistic ~350ms post-speech re-mute
-          setTimeout(() => {
-            if (myGen !== ttsSpeakGen) return;
-            setAISpeakerMicVisual(sp.id, 'muted');
-            activeSpeakingSpeakerId = null;
-            if (onComplete) onComplete();
-          }, 350);
-        };
-      };
-
-      // 0ms instant start on click-to-skip, realistic ~280ms mic-unmute delay on normal turn start
-      if (isJump) {
-        startPlayback();
-      } else {
-        setTimeout(startPlayback, 280);
-      }
-    }
-
-    function splitIntoSentenceChunks(text) {
-      const chunks = [];
-      const re = /[^.!?]+[.!?]*/g;
-      let m;
-      while ((m = re.exec(text)) !== null) {
-        const seg = m[0].trim();
-        if (seg) chunks.push(seg);
-      }
-      return chunks.length ? chunks : [text];
-    }
-
-    function speakAITurnBrowser(turn, sp, myGen, onComplete) {
-      if (!window.speechSynthesis) {
-        if (onComplete) onComplete();
-        return;
-      }
-      activeSpeakingSpeakerId = sp.id;
-      setAISpeakerMicVisual(sp.id, 'unmuted');
-
-      const originalWords = (turn.text || '').split(/\s+/).filter(Boolean);
-      const chunks = splitIntoSentenceChunks(turn.text || '');
-      let chunkWordOffset = 0;
-
-      setTimeout(() => {
-        if (myGen !== ttsSpeakGen) return;
-        setAISpeakerMicVisual(sp.id, 'speaking');
-        $('prompter-status-text').textContent = `${sp.name} speaking (Browser Preview)...`;
-
-        const speakChunk = (cIdx) => {
-          if (myGen !== ttsSpeakGen) return;
-          if (cIdx >= chunks.length) {
-            highlightWordIndex(originalWords.length);
-            setTimeout(() => {
-              if (myGen !== ttsSpeakGen) return;
-              setAISpeakerMicVisual(sp.id, 'muted');
-              activeSpeakingSpeakerId = null;
-              if (onComplete) onComplete();
-            }, 350);
-            return;
+          if (activeHighlightRaf) {
+            cancelAnimationFrame(activeHighlightRaf);
+            activeHighlightRaf = null;
           }
-
-          const origChunk = chunks[cIdx];
-          const origChunkWords = origChunk.split(/\s+/).filter(Boolean);
-          const spokenChunk = buildSpokenText(origChunk);
-          const u = new SpeechSynthesisUtterance(spokenChunk);
-          const voiceObj = browserVoices.find(v => v.voiceURI === sp.voiceURI);
-          if (voiceObj) u.voice = voiceObj;
-          const rate = Math.min(1.6, Math.max(0.6, sp.rate * (library.globalPrefs.ttsRateMult || 1)));
-          u.rate = rate;
-          u.pitch = sp.pitch;
-
-          let gotBoundary = false;
-          let fallbackIdx = 0;
-          clearTimeout(ttsFallbackTimer);
-          const wordMs = Math.max(180, Math.round(380 / rate));
-          const startFallback = () => {
-            ttsFallbackTimer = setTimeout(() => {
-              if (myGen !== ttsSpeakGen || gotBoundary) return;
-              if (fallbackIdx < origChunkWords.length) {
-                highlightWordIndex(chunkWordOffset + fallbackIdx);
-                fallbackIdx++;
-                startFallback();
-              }
-            }, fallbackIdx === 0 ? 400 : wordMs);
-          };
-          startFallback();
-
-          u.onboundary = (ev) => {
-            if (myGen !== ttsSpeakGen) return;
-            if (ev.name === 'word' || typeof ev.charIndex === 'number') {
-              gotBoundary = true;
-              clearTimeout(ttsFallbackTimer);
-              const ratio = spokenChunk.length > 0 ? Math.min(1, ev.charIndex / spokenChunk.length) : 0;
-              const localIdx = Math.min(origChunkWords.length - 1, Math.floor(ratio * origChunkWords.length));
-              highlightWordIndex(chunkWordOffset + localIdx);
-            }
-          };
-
-          u.onend = () => {
-            clearTimeout(ttsFallbackTimer);
-            chunkWordOffset += origChunkWords.length;
-            speakChunk(cIdx + 1);
-          };
-          u.onerror = () => {
-            clearTimeout(ttsFallbackTimer);
-            chunkWordOffset += origChunkWords.length;
-            speakChunk(cIdx + 1);
-          };
-
-          speechSynthesis.speak(u);
+          if (activeSource === src) activeSource = null;
+          resolve();
         };
-        speakChunk(0);
-      }, 280);
+      });
+    }
+
+    function playBrowserSegment(sp, seg, myToken) {
+      return new Promise(resolve => {
+        if (!window.speechSynthesis || myToken !== playbackToken) return resolve();
+        const segWords = seg.text.split(/\s+/).filter(Boolean);
+        const spokenText = buildSpokenText(seg.text);
+        const u = new SpeechSynthesisUtterance(spokenText);
+        const voiceObj = browserVoices.find(v => v.voiceURI === sp.voiceURI);
+        if (voiceObj) u.voice = voiceObj;
+        const rate = Math.min(1.6, Math.max(0.6, (sp.rate || 1.12) * (library.globalPrefs.ttsRateMult || 1)));
+        u.rate = rate;
+        u.pitch = sp.pitch || 1.0;
+
+        let gotBoundary = false;
+        let fallbackIdx = 0;
+        const wordMs = Math.max(160, Math.round(350 / rate));
+        const startFallback = () => {
+          ttsFallbackTimer = setTimeout(() => {
+            if (myToken !== playbackToken || gotBoundary) return;
+            if (fallbackIdx < segWords.length) {
+              highlightWordIndex(seg.wordStartIdx + fallbackIdx);
+              fallbackIdx++;
+              startFallback();
+            }
+          }, fallbackIdx === 0 ? 350 : wordMs);
+        };
+        startFallback();
+
+        u.onboundary = (ev) => {
+          if (myToken !== playbackToken) return;
+          if (ev.name === 'word' || typeof ev.charIndex === 'number') {
+            gotBoundary = true;
+            clearTimeout(ttsFallbackTimer);
+            const ratio = spokenText.length > 0 ? Math.min(1, ev.charIndex / spokenText.length) : 0;
+            const localIdx = Math.min(segWords.length - 1, Math.floor(ratio * segWords.length));
+            highlightWordIndex(seg.wordStartIdx + localIdx);
+          }
+        };
+
+        u.onend = () => { clearTimeout(ttsFallbackTimer); resolve(); };
+        u.onerror = () => { clearTimeout(ttsFallbackTimer); resolve(); };
+        speechSynthesis.speak(u);
+      });
     }
 
     /* ================================================================
-       STRUCTURED SCRIPT PARSER (@ DIRECTIVES + INLINE CUES)
+       STRUCTURED SCRIPT PARSER (@ DIRECTIVES + INLINE CUES + [PAUSE Xs])
     ================================================================ */
+    function buildTurnSegmentsAndCues(rawText, turnIndex, allCues) {
+      const turnCues = [];
+      const segments = [];
+      const tokenRe = /\[([^\]]+)\]/g;
+
+      let lastIdx = 0;
+      let match;
+      let wordCursor = 0;
+      const displayTextParts = [];
+
+      const pushTextPart = (txt) => {
+        const cleaned = txt.replace(/\s+/g, ' ').trim();
+        if (!cleaned) return;
+        const words = cleaned.split(/\s+/).filter(Boolean);
+        segments.push({
+          type: 'text',
+          text: cleaned,
+          wordStartIdx: wordCursor,
+          wordCount: words.length
+        });
+        wordCursor += words.length;
+        displayTextParts.push(cleaned);
+      };
+
+      while ((match = tokenRe.exec(rawText)) !== null) {
+        const cue = parseCue(match[1].trim());
+        if (cue) {
+          pushTextPart(rawText.slice(lastIdx, match.index));
+          turnCues.push(cue);
+          allCues.push({ ...cue, raw: match[0], turnIndex });
+          if (cue.type === 'pause') {
+            segments.push({ type: 'pause', seconds: cue.seconds });
+          }
+          lastIdx = tokenRe.lastIndex;
+        }
+      }
+      pushTextPart(rawText.slice(lastIdx));
+
+      return {
+        cleanText: displayTextParts.join(' '),
+        segments,
+        turnCues
+      };
+    }
+
     function parseScript(raw, existingSpeakers = {}) {
       const lines = String(raw || '').split(/\r?\n/);
       const meta = { unit: '', title: '', meeting: '', disclosure: '' };
@@ -3557,11 +3913,13 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
             role: prev.role || 'Participant',
             voiceURI: prev.voiceURI || '',
             voiceHint: '',
-            rate: prev.rate != null ? prev.rate : 1.0,
+            rate: prev.rate != null ? prev.rate : 1.14,
+            hasExplicitRate: !!prev.hasExplicitRate,
             pitch: prev.pitch != null ? prev.pitch : 1.0,
             color: prev.color || AVATAR_PALETTE[colorIdx++ % AVATAR_PALETTE.length]
           };
 
+          let explicitRateInLine = false;
           for (let i = 1; i < parts.length; i++) {
             const p = parts[i];
             if (/^voice:/i.test(p)) {
@@ -3571,7 +3929,10 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
               if (matched) sp.voiceURI = matched;
             } else if (/^rate:/i.test(p)) {
               const v = parseFloat(p.replace(/^rate:/i, ''));
-              if (!isNaN(v)) sp.rate = Math.min(1.5, Math.max(0.6, v));
+              if (!isNaN(v)) {
+                sp.rate = Math.min(1.5, Math.max(0.6, v));
+                explicitRateInLine = true;
+              }
             } else if (/^pitch:/i.test(p)) {
               const v = parseFloat(p.replace(/^pitch:/i, ''));
               if (!isNaN(v)) sp.pitch = Math.min(1.5, Math.max(0.6, v));
@@ -3581,6 +3942,11 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
               sp.role = p;
             }
           }
+          if (explicitRateInLine) sp.hasExplicitRate = true;
+          else if (!prev.hasExplicitRate && sp.voiceURI) {
+            sp.rate = getDefaultPaceForVoice(sp.voiceURI);
+          }
+
           speakers[spId] = sp;
           continue;
         }
@@ -3599,28 +3965,20 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
               role: prev.role || 'Participant',
               voiceURI: prev.voiceURI || '',
               voiceHint: prev.voiceHint || '',
-              rate: prev.rate != null ? prev.rate : 1.0,
+              rate: prev.rate != null ? prev.rate : 1.14,
+              hasExplicitRate: !!prev.hasExplicitRate,
               pitch: prev.pitch != null ? prev.pitch : 1.0,
               color: prev.color || AVATAR_PALETTE[colorIdx++ % AVATAR_PALETTE.length]
             };
           }
 
-          const turnCues = [];
-          const cleanText = rawText.replace(/\[([^\]]+)\]/g, (full, inner) => {
-            const cue = parseCue(inner.trim());
-            if (cue) {
-              turnCues.push(cue);
-              allCues.push({ ...cue, raw: full, turnIndex: turns.length });
-              return '';
-            }
-            return full;
-          }).replace(/\s{2,}/g, ' ').trim();
-
+          const { cleanText, segments, turnCues } = buildTurnSegmentsAndCues(rawText, turns.length, allCues);
           turns.push({
             speakerId: isHuman ? 'YOU' : spId,
             isHuman,
             isDisclosure: false,
             text: cleanText,
+            segments,
             cues: turnCues
           });
         }
@@ -3632,6 +3990,7 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
           isHuman: true,
           isDisclosure: true,
           text: meta.disclosure,
+          segments: [{ type: 'text', text: meta.disclosure, wordStartIdx: 0, wordCount: meta.disclosure.split(/\s+/).filter(Boolean).length }],
           cues: []
         });
       }
@@ -3657,7 +4016,7 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         totalWords += (t.text || '').split(/\s+/).filter(Boolean).length;
         (t.cues || []).forEach(c => { if (c.type === 'pause') pauseSec += c.seconds || 0; });
       });
-      return Math.round((totalWords / 140) * 60 + turns.length * 0.8 + pauseSec);
+      return Math.round((totalWords / 155) * 60 + turns.length * 0.5 + pauseSec);
     }
 
     /* ================================================================
@@ -3690,7 +4049,6 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
 
       if (loaded && Array.isArray(loaded.projects) && loaded.projects.length > 0) {
         library.globalPrefs = { ...library.globalPrefs, ...(loaded.globalPrefs || {}) };
-        // Default capture mode to Direct Canvas when upgrading from older prefs if bridge is active
         if (!loaded.globalPrefs || !loaded.globalPrefs.voiceEngine) {
           library.globalPrefs.voiceEngine = 'bridge';
           library.globalPrefs.captureMode = 'canvas';
@@ -3992,11 +4350,17 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         });
         voiceSel.addEventListener('change', e => {
           sp.voiceURI = e.target.value;
+          if (!sp.hasExplicitRate) {
+            sp.rate = getDefaultPaceForVoice(sp.voiceURI);
+            row.querySelector('.sp-rate').value = sp.rate;
+            row.querySelector('.sp-rate-val').textContent = sp.rate.toFixed(2) + 'x';
+          }
           updateCacheBadges();
           scheduleSave();
         });
         row.querySelector('.sp-rate').addEventListener('input', e => {
           sp.rate = parseFloat(e.target.value);
+          sp.hasExplicitRate = true;
           row.querySelector('.sp-rate-val').textContent = sp.rate.toFixed(2) + 'x';
           updateCacheBadges();
           scheduleSave();
@@ -4017,18 +4381,20 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
     }
 
     async function testSpeakerVoice(sp) {
-      const sampleLine = `Hi, I'm ${sp.name}, ${sp.role || 'joining the meeting'}. Ready to begin.`;
+      const sampleLine = `Hi, I'm ${sp.name}, ${sp.role || 'joining the meeting'}. Ready to walk through today's agenda.`;
       if (isUsingBridge()) {
         try {
+          cancelAllPlayback();
+          const myToken = playbackToken;
           const ctx = await ensureStudioAudioCtx();
-          const entry = await fetchAndDecodeBridgeTTS(sp, sampleLine);
-          stopAllTTS();
+          const entry = await fetchAndDecodeBridgeTTS(sp, sampleLine, true);
+          if (myToken !== playbackToken) return;
           const src = ctx.createBufferSource();
           src.buffer = entry.buffer;
           src.connect(aiMasterGain);
-          activeAudioSource = src;
+          activeSource = src;
           src.start(0);
-          src.onended = () => { if (activeAudioSource === src) activeAudioSource = null; };
+          src.onended = () => { if (activeSource === src) activeSource = null; };
         } catch (err) {
           showToast(`Test failed: ${err.message}`, 'error');
         }
@@ -4037,8 +4403,8 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         const u = new SpeechSynthesisUtterance(sampleLine);
         const v = browserVoices.find(x => x.voiceURI === sp.voiceURI);
         if (v) u.voice = v;
-        u.rate = sp.rate * (library.globalPrefs.ttsRateMult || 1);
-        u.pitch = sp.pitch;
+        u.rate = (sp.rate || 1.12) * (library.globalPrefs.ttsRateMult || 1);
+        u.pitch = sp.pitch || 1.0;
         speechSynthesis.speak(u);
       }
     }
@@ -4105,14 +4471,8 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         sharedMicStream = null;
       }
 
-      const baseAudioOpts = {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true
-      };
-      const audioConstraint = deviceId
-        ? { ...baseAudioOpts, deviceId: { ideal: deviceId } }
-        : baseAudioOpts;
+      const baseAudioOpts = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+      const audioConstraint = deviceId ? { ...baseAudioOpts, deviceId: { ideal: deviceId } } : baseAudioOpts;
 
       try {
         sharedMicStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraint, video: false });
@@ -4189,13 +4549,7 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
             const buf = await file.arrayBuffer();
             const res = await mammoth.convertToHtml({ arrayBuffer: buf });
             const html = res.value || '<p>(Empty document)</p>';
-            uploadedDocs.push({
-              id: uid(),
-              name: file.name,
-              type: 'docx',
-              html,
-              plainBlocks: extractPlainBlocksFromHtml(html)
-            });
+            uploadedDocs.push({ id: uid(), name: file.name, type: 'docx', html, plainBlocks: extractPlainBlocksFromHtml(html) });
           } else if (file.type.startsWith('image/')) {
             const dataUrl = await new Promise((resolve, reject) => {
               const r = new FileReader();
@@ -4343,14 +4697,17 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       `;
 
       aiList.forEach(sp => {
-        speakerMicState[sp.id] = speakerMicState[sp.id] || 'muted';
+        if (!speakerMicState[sp.id]) {
+          speakerMicState[sp.id] = speakerHasSpoken[sp.id] && !library.globalPrefs.autoMuteAI ? 'unmuted' : 'muted';
+        }
         const st = speakerMicState[sp.id];
+        const borderOn = aiActiveBorderSpeakerId === sp.id;
         html += `
-          <div class="zoom-tile ${st === 'speaking' ? 'speaking' : ''}" data-id="${escapeHtml(sp.id)}">
+          <div class="zoom-tile ${borderOn ? 'speaking' : ''}" data-id="${escapeHtml(sp.id)}">
             <div class="tile-avatar" style="background:${escapeHtml(sp.color)}">${escapeHtml(getInitials(sp.name))}</div>
             <div class="tile-nametag">
-              <span class="tile-mic-icon ${st === 'muted' ? 'muted' : st === 'speaking' ? 'speaking' : 'hidden-mic'}">
-                ${st === 'muted' ? svgMicOff() : svgMicOn()}
+              <span class="tile-mic-icon ${borderOn ? 'speaking' : st === 'muted' ? 'muted' : 'hidden-mic'}">
+                ${borderOn ? svgMicOn() : st === 'muted' ? svgMicOff() : svgMicOn()}
               </span>
               <span class="tile-name-text">${escapeHtml(sp.name)}</span>
               ${sp.role ? `<span class="tile-role-text">&middot; ${escapeHtml(sp.role)}</span>` : ''}
@@ -4364,18 +4721,17 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
     }
 
     function setAISpeakerMicVisual(spId, mode) {
-      speakerMicState[spId] = mode;
+      speakerMicState[spId] = mode; // 'muted' | 'unmuted'
       const tile = document.querySelector(`.zoom-tile[data-id="${CSS.escape(spId)}"]`);
       if (!tile) return;
-      tile.classList.toggle('speaking', mode === 'speaking');
       const icon = tile.querySelector('.tile-mic-icon');
       if (!icon) return;
-      if (mode === 'muted') {
-        icon.className = 'tile-mic-icon muted';
-        icon.innerHTML = svgMicOff();
-      } else if (mode === 'speaking') {
+      if (aiActiveBorderSpeakerId === spId) {
         icon.className = 'tile-mic-icon speaking';
         icon.innerHTML = svgMicOn();
+      } else if (mode === 'muted') {
+        icon.className = 'tile-mic-icon muted';
+        icon.innerHTML = svgMicOff();
       } else {
         icon.className = 'tile-mic-icon hidden-mic';
       }
@@ -4442,7 +4798,7 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
     }
 
     /* ================================================================
-       TELEPROMPTER & REHEARSAL CONTROLLER
+       TELEPROMPTER, STRICT AUTO-CHAIN & REHEARSAL CONTROLLER
     ================================================================ */
     function getSpeakerDisplayName(spId) {
       if (spId === 'YOU') return state.human.name || 'You';
@@ -4494,12 +4850,13 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         const cuesRow = $('focus-cues-row');
         if (turn.cues && turn.cues.length) {
           cuesRow.classList.remove('hidden');
-          cuesRow.innerHTML = turn.cues.map(c => `<span class="cue-tag">${escapeHtml(c.type.toUpperCase())}</span>`).join('');
+          cuesRow.innerHTML = turn.cues.map(c =>
+            `<span class="cue-tag">${escapeHtml(c.type === 'pause' ? `PAUSE ${c.seconds}s` : c.type.toUpperCase())}</span>`
+          ).join('');
         } else {
           cuesRow.classList.add('hidden');
         }
 
-        // Render .word spans (clickable on AI turns for 0ms mid-sentence jump!)
         const words = (turn.text || '').split(/\s+/).filter(Boolean);
         const cls = turn.isHuman ? 'word' : 'word clickable';
         const focusTextEl = $('focus-text');
@@ -4509,9 +4866,7 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
           focusTextEl.querySelectorAll('.word.clickable').forEach(span => {
             span.addEventListener('click', () => {
               const wIdx = parseInt(span.dataset.w, 10);
-              speakAITurn(turn, () => {
-                $('prompter-status-text').textContent = 'Ready for next turn';
-              }, wIdx);
+              speakAITurn(turn, (completedToken) => handleAITurnNaturalFinish(idx, completedToken), wIdx);
             });
           });
         }
@@ -4541,35 +4896,85 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       if (activeFull) activeFull.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
 
-    function goToTurn(index) {
-      clearTimeout(rehearsalTimer);
-      stopAllTTS();
+    // Strict Auto-Chain completion handler
+    function handleAITurnNaturalFinish(finishedIdx, completedToken) {
+      if (completedToken !== playbackToken) return;
+      if (finishedIdx !== currentTurnIndex) return;
+
+      const nextIdx = finishedIdx + 1;
+      const nextTurn = state.turns[nextIdx];
+
+      if (!nextTurn) {
+        $('prompter-status-text').textContent = 'Final turn finished';
+        if (isRehearsing) {
+          stopRehearsal();
+          showToast('Rehearsal completed', 'success');
+        }
+        return;
+      }
+
+      // If next turn is YOU: highlight YOU cleanly and STOP waiting for Space (unless Rehearsing)
+      if (nextTurn.isHuman) {
+        if (nextTurn.isDisclosure) return; // Never auto-advance past Turn 0
+        currentTurnIndex = nextIdx;
+        renderPrompter();
+        executeTurnCues(nextTurn);
+        scheduleBackgroundPrefetch(nextIdx + 1, 3);
+        $('prompter-status-text').textContent = 'Your turn — speak live, then press Space';
+
+        if (isRehearsing) {
+          const myToken = playbackToken;
+          rehearsalTimer = setTimeout(() => {
+            if (isRehearsing && myToken === playbackToken) goToTurn(nextIdx + 1);
+          }, 1500);
+        }
+        return;
+      }
+
+      // Next turn is ALSO an AI turn: chain naturally with 320-480ms conversational beat if Auto-Chain or Rehearse is ON
+      if (library.globalPrefs.autoChain || isRehearsing) {
+        const beatMs = getNaturalChainDelayMs();
+        $('prompter-status-text').textContent = `Handing over to ${getSpeakerDisplayName(nextTurn.speakerId)}...`;
+        autoChainTimer = setTimeout(() => {
+          if (completedToken !== playbackToken) return;
+          goToTurn(nextIdx);
+        }, beatMs);
+      } else {
+        $('prompter-status-text').textContent = 'Ready — press Space for next turn';
+      }
+    }
+
+    function goToTurn(index, fromHotkey = false) {
+      if (fromHotkey) {
+        const now = performance.now();
+        if (now - lastAdvanceMs < 180) return; // 180ms debounce guard
+        lastAdvanceMs = now;
+      }
+
+      cancelAllPlayback();
+      const myToken = playbackToken;
+
       if (index < -1) index = -1;
       if (index > state.turns.length) index = state.turns.length;
       currentTurnIndex = index;
       renderPrompter();
 
+      // Silently prefetch next 2-3 uncached AI turns in the background
+      scheduleBackgroundPrefetch(index + 1, 3);
+
       if (index >= 0 && index < state.turns.length) {
         const turn = state.turns[index];
         executeTurnCues(turn);
+
         if (!turn.isHuman) {
-          speakAITurn(turn, () => {
-            $('prompter-status-text').textContent = 'Ready for next turn';
-            if (isRehearsing) {
-              const pauseCue = (turn.cues || []).find(c => c.type === 'pause');
-              const delayMs = pauseCue ? pauseCue.seconds * 1000 : 600;
-              rehearsalTimer = setTimeout(() => {
-                if (isRehearsing) goToTurn(currentTurnIndex + 1);
-              }, delayMs);
-            }
-          });
+          speakAITurn(turn, (completedToken) => handleAITurnNaturalFinish(index, completedToken));
         } else {
           $('prompter-status-text').textContent = turn.isDisclosure
             ? 'Read Turn 0 Disclosure aloud, then press Space'
             : 'Your turn — speak live, then press Space';
-          if (isRehearsing) {
+          if (isRehearsing && !turn.isDisclosure) {
             rehearsalTimer = setTimeout(() => {
-              if (isRehearsing) goToTurn(currentTurnIndex + 1);
+              if (isRehearsing && myToken === playbackToken) goToTurn(index + 1);
             }, 1500);
           }
         }
@@ -4588,13 +4993,15 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         $('btn-rehearse').classList.remove('btn-secondary');
         $('btn-rehearse').textContent = 'Stop Rehearse';
         showToast('Rehearsal started (1.5s pause on your turns, Space to skip, Esc to stop)', 'info');
-        goToTurn(currentTurnIndex < 0 || currentTurnIndex >= state.turns.length ? 0 : currentTurnIndex);
+        const startIdx = (currentTurnIndex < 0 || currentTurnIndex >= state.turns.length) ? 0 : currentTurnIndex;
+        goToTurn(startIdx);
       }
     }
 
     function stopRehearsal() {
       isRehearsing = false;
       clearTimeout(rehearsalTimer);
+      rehearsalTimer = null;
       $('btn-rehearse').classList.remove('btn-primary');
       $('btn-rehearse').classList.add('btn-secondary');
       $('btn-rehearse').textContent = 'Rehearse';
@@ -4602,8 +5009,15 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
 
     function quickRetakeReset() {
       stopRehearsal();
-      stopAllTTS();
+      cancelAllPlayback();
       stopScreenShare();
+      Object.values(remuteTimers).forEach(t => clearTimeout(t));
+      remuteTimers = {};
+      speakerHasSpoken = {};
+      Object.keys(state.speakers).forEach(id => {
+        speakerMicState[id] = 'muted';
+        setAISpeakerMicVisual(id, 'muted');
+      });
       currentTurnIndex = -1;
       chatMessages = [];
       unreadChatCount = 0;
@@ -4641,8 +5055,6 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       let capturedDisplay = null;
       let usedNativeCrop = false;
 
-      // 1. Only request getDisplayMedia for 'tab' or 'screen' (Direct Canvas skips it completely!)
-      // When Local Edge-TTS Bridge is active, set audio: false so Windows NEVER throws NotReadableError!
       if (mode === 'tab' || mode === 'screen') {
         try {
           if (mode === 'tab') {
@@ -4690,7 +5102,6 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         }
       }
 
-      // 2. Resume master AudioContext & reuse single sharedMicStream (NEVER re-call getUserMedia if live!)
       await ensureStudioAudioCtx();
       try {
         await ensureSharedMicStream(library.globalPrefs.selectedMicId, false);
@@ -4710,7 +5121,6 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         }
       }
 
-      // 3. Private 3-2-1 Countdown inside #director-panel
       runPreRecordCountdown(() => {
         beginMediaRecording(mode, displayStream, usedNativeCrop);
       });
@@ -4767,7 +5177,6 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         recCaptureVideo.playsInline = true;
         try { await recCaptureVideo.play(); } catch (_) {}
 
-        // Only mix displayStream audio in Browser Preview mode (Bridge mode mixes AI digitally via aiMasterGain!)
         if (!isUsingBridge() && dispStream.getAudioTracks().length > 0) {
           tempSysSourceNode = studioAudioCtx.createMediaStreamSource(dispStream);
           tempSysGainNode = studioAudioCtx.createGain();
@@ -4778,11 +5187,8 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
 
       const drawFrame = () => {
         if (!isRecording) return;
-        if (mode === 'canvas') {
-          drawDirectCanvasFrame(recCtx, W, H);
-        } else {
-          drawCroppedDisplayFrame(recCtx, W, H, mode, dispStream, usedNativeCrop);
-        }
+        if (mode === 'canvas') drawDirectCanvasFrame(recCtx, W, H);
+        else drawCroppedDisplayFrame(recCtx, W, H, mode, dispStream, usedNativeCrop);
         recDrawRaf = requestAnimationFrame(drawFrame);
       };
 
@@ -4795,9 +5201,7 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       let recorder = null;
       let chosenMime = '';
       for (const mime of MIME_CANDIDATES) {
-        if (mime && typeof MediaRecorder.isTypeSupported === 'function' && !MediaRecorder.isTypeSupported(mime)) {
-          continue;
-        }
+        if (mime && typeof MediaRecorder.isTypeSupported === 'function' && !MediaRecorder.isTypeSupported(mime)) continue;
         try {
           const opts = { videoBitsPerSecond: vBps, audioBitsPerSecond: 128_000 };
           if (mime) opts.mimeType = mime;
@@ -4891,16 +5295,14 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         sh = Math.min(vh - sy, rect.height * scaleY);
       }
 
-      if (sw > 4 && sh > 4) {
-        ctx.drawImage(recCaptureVideo, sx, sy, sw, sh, 0, 0, W, H);
-      }
+      if (sw > 4 && sh > 4) ctx.drawImage(recCaptureVideo, sx, sy, sw, sh, 0, 0, W, H);
     }
 
     /* ================================================================
        AUTHENTIC 1:1 DIRECT CANVAS ZOOM RENDERER (30FPS)
     ================================================================ */
     function drawDirectCanvasFrame(ctx, W, H) {
-      const s = H / 720; // Scale factor (1.0 at 720p, 1.5 at 1080p)
+      const s = H / 720;
       ctx.fillStyle = '#1a1a1a';
       ctx.fillRect(0, 0, W, H);
 
@@ -4915,7 +5317,6 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       ];
 
       if (activeShare) {
-        // Zoom Share Screen Layout: ~80% left content + ~20% right filmstrip
         const stripW = Math.round(W * 0.20);
         const shareW = W - stripW - pad * 3;
         const shareX = pad;
@@ -4945,7 +5346,6 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
           drawDocxPageOnCanvas(ctx, activeShare.doc, shareX + 14 * s, shareY + 14 * s, shareW - 28 * s, mainH - 28 * s, s);
         }
 
-        // Top-center green "You are screen sharing" pill
         const bannerText = `You are screen sharing — ${activeShare.doc.name}`;
         ctx.font = `500 ${Math.round(12 * s)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
         const bw = Math.min(shareW - 40 * s, ctx.measureText(bannerText).width + 26 * s);
@@ -4964,14 +5364,12 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         ctx.font = `600 ${Math.round(12 * s)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
         ctx.fillText('Stop Share', bx + bw + 8 * s, by + 17 * s);
 
-        // Right participant filmstrip
         const gap = Math.round(8 * s);
         const tileH = Math.floor((mainH - (participants.length - 1) * gap) / participants.length);
         participants.forEach((p, idx) => {
           drawParticipantTileOnCanvas(ctx, p, shareX + shareW + pad, shareY + idx * (tileH + gap), stripW, tileH, s);
         });
       } else {
-        // Responsive Gallery Grid (2-6+ tiles)
         const n = participants.length;
         const cols = n === 1 ? 1 : n <= 4 ? 2 : 3;
         const rows = Math.ceil(n / cols);
@@ -4988,7 +5386,6 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         });
       }
 
-      // Top-left Zoom pills: Security Shield + Info + Pulsing Recording... + Title/Timer
       const pillY = Math.round(9 * s);
       const pillH = Math.round(26 * s);
       let px = pad;
@@ -5091,7 +5488,6 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         ctx.font = `500 ${Math.round(11 * s)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
         ctx.textAlign = 'center';
         ctx.fillText(label, cx, barY + Math.round(45 * s));
-        // Minimal crisp icon indicator above label
         ctx.strokeStyle = color || '#d4d4d8';
         ctx.lineWidth = 1.6 * s;
         ctx.beginPath();
@@ -5118,7 +5514,6 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       drawCtrl(midX + Math.round(88 * s), activeShare ? 'Stop Share' : 'Share Screen', '#22c55e');
       drawCtrl(midX + Math.round(166 * s), 'Reactions', '#d4d4d8');
 
-      // Red End button
       const endW = Math.round(62 * s);
       const endH = Math.round(30 * s);
       ctx.fillStyle = '#e02828';
@@ -5174,10 +5569,11 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
     }
 
     function drawParticipantTileOnCanvas(ctx, p, x, y, w, h, s) {
+      // Both DOM and Canvas use the exact same real-time amplitude-driven active speaker state
       const speaking = p.isHuman
         ? document.querySelector('.zoom-tile[data-id="YOU"]')?.classList.contains('speaking')
-        : speakerMicState[p.id] === 'speaking';
-      const muted = p.isHuman ? isMicMuted : speakerMicState[p.id] === 'muted';
+        : (aiActiveBorderSpeakerId === p.id);
+      const muted = p.isHuman ? isMicMuted : (speakerMicState[p.id] === 'muted');
 
       ctx.save();
       roundRect(ctx, x, y, w, h, 8 * s);
@@ -5214,7 +5610,6 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         ctx.textBaseline = 'alphabetic';
       }
 
-      // Bottom-left translucent name tag + live mute/speaking mic dot
       const label = p.role ? `${p.name} · ${p.role}` : p.name;
       ctx.font = `500 ${Math.round(12 * s)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
       const showMicDot = muted || speaking;
@@ -5229,7 +5624,7 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       ctx.fill();
 
       if (showMicDot) {
-        ctx.fillStyle = muted ? '#f87171' : '#22c55e';
+        ctx.fillStyle = speaking ? '#22c55e' : '#f87171';
         ctx.beginPath();
         ctx.arc(tagX + 10 * s, tagY + tagH / 2, 3.6 * s, 0, Math.PI * 2);
         ctx.fill();
@@ -5269,7 +5664,6 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
     }
 
     function cleanupRecordingTransientResources() {
-      // ONLY stop displayStream & temporary browser-preview sys nodes — NEVER stop sharedMicStream, localCamStream, or studioAudioCtx!
       if (displayStream) {
         displayStream.getTracks().forEach(t => t.stop());
         displayStream = null;
@@ -5515,7 +5909,14 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         btn.addEventListener('click', () => {
           const id = spSel.value;
           if (!id) return;
-          speakAITurn({ speakerId: id, isHuman: false, text: btn.textContent, cues: [] });
+          const txt = btn.textContent;
+          speakAITurn({
+            speakerId: id,
+            isHuman: false,
+            text: txt,
+            segments: [{ type: 'text', text: txt, wordStartIdx: 0, wordCount: txt.split(/\s+/).length }],
+            cues: []
+          });
           closeAllPopovers();
         });
       });
@@ -5542,6 +5943,9 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         console.warn('Mic init on enter:', e);
       }
 
+      // Silently prefetch the first 3 uncached AI turns in the background
+      scheduleBackgroundPrefetch(Math.max(0, currentTurnIndex), 3);
+
       meetingStartTime = Date.now();
       clearInterval(meetingTimerInt);
       meetingTimerInt = setInterval(() => {
@@ -5554,12 +5958,25 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       if (isRecording) stopRecording();
       if (isCountdownActive) cancelCountdown();
       stopRehearsal();
-      stopAllTTS();
+      cancelAllPlayback();
       closeAllPopovers();
       clearInterval(meetingTimerInt);
       $('view-studio').classList.add('hidden');
       $('view-lobby').classList.remove('hidden');
       attachWebcamToVideos();
+    }
+
+    function updateAutoChainButtonUI() {
+      const on = library.globalPrefs.autoChain !== false;
+      const btn = $('btn-auto-chain');
+      btn.textContent = on ? 'Auto-Chain: ON' : 'Auto-Chain: OFF';
+      btn.classList.toggle('btn-toggle-on', on);
+      btn.classList.toggle('btn-secondary', !on);
+    }
+
+    function updateChainGapLabel() {
+      const base = library.globalPrefs.chainGapBaseMs || 400;
+      $('mix-gap-val').textContent = `${Math.max(120, base - 80)}–${base + 80}ms`;
     }
 
     function applyGlobalPrefsToUI() {
@@ -5574,9 +5991,15 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       $('mix-mic-gain').value = p.micGain ?? 1;
       $('mix-ai-gain').value = p.aiGain ?? 1;
       $('mix-tts-rate').value = p.ttsRateMult ?? 1;
+      $('mix-chain-gap').value = p.chainGapBaseMs || 400;
+      $('toggle-zoom-eq').checked = p.zoomEqEnabled !== false;
+      $('toggle-auto-mute').checked = !!p.autoMuteAI;
+
       $('mix-mic-val').textContent = Math.round((p.micGain ?? 1) * 100) + '%';
       $('mix-ai-val').textContent = Math.round((p.aiGain ?? 1) * 100) + '%';
       $('mix-rate-val').textContent = (p.ttsRateMult ?? 1).toFixed(2) + 'x';
+      updateChainGapLabel();
+      updateAutoChainButtonUI();
 
       const studio = $('view-studio');
       studio.classList.toggle('layout-top', (p.layout || 'top') === 'top');
@@ -5590,6 +6013,12 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
        EVENT BINDINGS & INITIALIZATION
     ================================================================ */
     function bindEvents() {
+      // Auto-blur ALL director toolbar & prompter footer buttons after click so Spacebar never double-fires!
+      $('director-panel').addEventListener('click', e => {
+        const btn = e.target.closest('button');
+        if (btn) btn.blur();
+      });
+
       // Lobby segmented tabs
       document.querySelectorAll('.seg-tab').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -5834,6 +6263,7 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
 
       $('select-capture-mode').addEventListener('change', e => {
         library.globalPrefs.captureMode = e.target.value;
+        e.target.blur();
         saveLibrary();
         updateCaptureModeHints();
       });
@@ -5841,6 +6271,11 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       document.addEventListener('fullscreenchange', updateCaptureModeHints);
 
       $('btn-record').addEventListener('click', handleRecordButtonClick);
+      $('btn-auto-chain').addEventListener('click', () => {
+        library.globalPrefs.autoChain = !(library.globalPrefs.autoChain !== false);
+        updateAutoChainButtonUI();
+        saveLibrary();
+      });
       $('btn-rehearse').addEventListener('click', toggleRehearsal);
       $('btn-quick-reset').addEventListener('click', quickRetakeReset);
 
@@ -5861,7 +6296,7 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       $('btn-pop-back').addEventListener('click', () => togglePopover('pop-backchannels'));
       $('btn-pop-mixer').addEventListener('click', () => togglePopover('pop-mixer'));
 
-      // Live Mixer sliders wired directly to studioAudioCtx gain nodes
+      // Live Mixer sliders & toggles
       $('mix-mic-gain').addEventListener('input', e => {
         const v = parseFloat(e.target.value);
         library.globalPrefs.micGain = v;
@@ -5884,19 +6319,39 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         updateCacheBadges();
         saveLibrary();
       });
+      $('mix-chain-gap').addEventListener('input', e => {
+        library.globalPrefs.chainGapBaseMs = parseInt(e.target.value, 10);
+        updateChainGapLabel();
+        saveLibrary();
+      });
+      $('toggle-zoom-eq').addEventListener('change', e => {
+        library.globalPrefs.zoomEqEnabled = e.target.checked;
+        rewireAiAudioChain();
+        saveLibrary();
+        showToast(e.target.checked ? 'Zoom Call EQ enabled' : 'Zoom Call EQ bypassed (raw audio)', 'info', 2000);
+      });
+      $('toggle-auto-mute').addEventListener('change', e => {
+        library.globalPrefs.autoMuteAI = e.target.checked;
+        saveLibrary();
+        Object.keys(state.speakers).forEach(id => {
+          if (activeSpeakingSpeakerId === id) return;
+          if (e.target.checked) setAISpeakerMicVisual(id, 'muted');
+          else if (speakerHasSpoken[id]) setAISpeakerMicVisual(id, 'unmuted');
+        });
+      });
 
       // Teleprompter transport
       $('btn-prev-turn').addEventListener('click', () => goToTurn(currentTurnIndex - 1));
-      $('btn-next-turn').addEventListener('click', () => goToTurn(currentTurnIndex + 1));
+      $('btn-next-turn').addEventListener('click', () => goToTurn(currentTurnIndex + 1, true));
       $('btn-replay-turn').addEventListener('click', () => {
         if (currentTurnIndex >= 0 && currentTurnIndex < state.turns.length) {
           const t = state.turns[currentTurnIndex];
-          if (!t.isHuman) speakAITurn(t);
+          if (!t.isHuman) speakAITurn(t, (tok) => handleAITurnNaturalFinish(currentTurnIndex, tok));
         }
       });
       $('btn-silence-ai').addEventListener('click', () => {
         stopRehearsal();
-        stopAllTTS();
+        cancelAllPlayback();
       });
       $('btn-drop-marker').addEventListener('click', dropReviewMarker);
 
@@ -5976,8 +6431,9 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
       $('btn-rep-copy-md').addEventListener('click', copyMarkdownMinutes);
       $('btn-rep-dl-md').addEventListener('click', downloadMarkdownMinutes);
 
-      // Global Studio Hotkeys
+      // Global Studio Hotkeys (with repeat guard, stopPropagation & 180ms debounce)
       document.addEventListener('keydown', e => {
+        if (e.repeat) return;
         if ($('view-studio').classList.contains('hidden')) return;
         if (!$('modal-replay').classList.contains('hidden')) return;
         if (isTypingInInput(e.target)) return;
@@ -5985,6 +6441,7 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
         if (e.shiftKey && e.key.toLowerCase() === 's') {
           if (isRecording) {
             e.preventDefault();
+            e.stopPropagation();
             stopRecording();
           }
           return;
@@ -5992,20 +6449,24 @@ Then write natural spoken turns using YOU:, B:, C: (one speaker per line). Optio
 
         if (e.code === 'Space' || e.key === 'ArrowRight') {
           e.preventDefault();
-          goToTurn(currentTurnIndex + 1);
+          e.stopPropagation();
+          goToTurn(currentTurnIndex + 1, true);
         } else if (e.key === 'ArrowLeft') {
           e.preventDefault();
+          e.stopPropagation();
           goToTurn(currentTurnIndex - 1);
         } else if (e.key === 'Escape') {
           e.preventDefault();
+          e.stopPropagation();
           if (isCountdownActive) cancelCountdown();
           else {
             stopRehearsal();
-            stopAllTTS();
+            cancelAllPlayback();
             closeAllPopovers();
           }
         } else if (e.key.toLowerCase() === 'm') {
           e.preventDefault();
+          e.stopPropagation();
           dropReviewMarker();
         }
       });
