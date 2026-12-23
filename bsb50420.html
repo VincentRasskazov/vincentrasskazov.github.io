@@ -692,7 +692,7 @@
       flex-direction: column;
       gap: 10px;
     }
-    #mixer-popover { right: 12px; width: 340px; }
+    #mixer-popover { right: 12px; width: 350px; }
     #checklist-popover { left: 120px; width: 310px; max-height: 300px; overflow-y: auto; }
     #backchannels-popover { left: 220px; width: 320px; }
     .check-row {
@@ -975,6 +975,30 @@
       100% { transform: translateY(-165px) scale(0.95); opacity: 0; }
     }
 
+    /* Authentic Zoom Live Captions Overlay */
+    .zoom-captions {
+      position: absolute;
+      bottom: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: 78%;
+      pointer-events: none;
+      z-index: 16;
+      background: rgba(15, 15, 18, 0.86);
+      border-radius: 6px;
+      padding: 8px 14px;
+      color: #ffffff;
+      font-size: 15.5px;
+      line-height: 1.4;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .zoom-captions .cc-speaker { font-weight: 700; color: #f4f4f5; margin-right: 4px; }
+
     /* Authentic Zoom Bottom Toolbar */
     .zoom-bottombar {
       height: 52px;
@@ -1005,6 +1029,7 @@
     .zoom-ctrl:hover { background: rgba(255, 255, 255, 0.09); border: none; }
     .zoom-ctrl.green-icon { color: #22c55e; }
     .zoom-ctrl.red-icon { color: #ef4444; }
+    .zoom-ctrl.cc-active { color: #ffffff; background: rgba(14, 113, 235, 0.24); }
     .unread-badge {
       position: absolute;
       top: 2px;
@@ -1339,7 +1364,7 @@
           </div>
 
           <div class="row" style="justify-content: space-between; padding-top: 4px; border-top: 1px solid var(--border);">
-            <label class="switch" title="Turn OFF browser echoCancellation &amp; noiseSuppression when using headphones/earbuds">
+            <label class="switch" title="Turn OFF browser echoCancellation when using headphones/earbuds">
               <input type="checkbox" id="toggle-raw-mic" />
               <span>Raw Mic (Headphones Mode)</span>
             </label>
@@ -1497,10 +1522,17 @@
         <span id="mix-beat-val" class="mono">400ms</span>
       </div>
       <div class="menu-sep"></div>
-      <label class="switch">
-        <input type="checkbox" id="mix-mic-boost" checked />
-        <span><strong>Mic Voice Boost</strong> (85Hz HP + 2.8kHz + Comp)</span>
-      </label>
+      <div class="row-nowrap" style="justify-content: space-between; gap: 8px;">
+        <label class="switch">
+          <input type="checkbox" id="mix-mic-boost" checked />
+          <span><strong>Mic Voice Boost</strong></span>
+        </label>
+        <select id="mix-mic-preset" style="width: 152px; padding: 3px 6px; font-size: 11.5px;">
+          <option value="crisp">Crisp Laptop Mic</option>
+          <option value="natural">Natural / Gentle</option>
+          <option value="off">Off / Bypass</option>
+        </select>
+      </div>
       <label class="switch">
         <input type="checkbox" id="mix-zoom-eq" checked />
         <span><strong>Zoom Call EQ</strong> (120Hz–7.2kHz + Comp)</span>
@@ -1571,6 +1603,7 @@
       </div>
 
       <div id="zoom-reaction-layer" class="zoom-reaction-layer"></div>
+      <div id="zoom-captions" class="zoom-captions hidden" aria-live="polite"></div>
 
       <div class="zoom-bottombar">
         <div class="zoom-btn-group">
@@ -1605,6 +1638,10 @@
           <button id="z-btn-record" class="zoom-ctrl">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
             <span>Record</span>
+          </button>
+          <button id="z-btn-cc" class="zoom-ctrl cc-active" title="Toggle Live Captions (CC)">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="M10.5 9.5a2.5 2.5 0 1 0 0 5"/><path d="M16.5 9.5a2.5 2.5 0 1 0 0 5"/></svg>
+            <span id="z-cc-lbl">Hide Captions</span>
           </button>
           <button id="z-btn-react" class="zoom-ctrl">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
@@ -1776,7 +1813,7 @@ C: Another coworker line... [REACT 👍]`;
   let camStream = null;
   let studioAudioCtx = null;
   let micSourceNode = null;
-  let micHp = null, micPeak = null, micComp = null, micGain = null, micAnalyser = null;
+  let micHp = null, micDeMud = null, micPeak = null, micAir = null, micComp = null, micMakeup = null, micGain = null, micLimiter = null, micAnalyser = null;
   let aiMasterGain = null, aiHp = null, aiPeak = null, aiLp = null, aiComp = null, aiAnalyser = null;
   let recordAudioDest = null;
 
@@ -1805,6 +1842,14 @@ C: Another coworker line... [REACT 👍]`;
   let consentDone = false;
   let consentIdx = -1;
   let activeAiSpeakerId = null;
+
+  // Live Captions State
+  let captionHideTimer = null;
+  let activeCaption = { visible: false, speaker: '', text: '' };
+  let youCaptionChunks = [];
+  let youCaptionChunkIdx = 0;
+  let youCaptionSpokenWords = 0;
+  let lastVuTickMs = 0;
 
   // Studio UI State
   let speakingMap = {}; // id -> { speaking, lastLoudMs }
@@ -1887,6 +1932,7 @@ C: Another coworker line... [REACT 👍]`;
         autoChain: true,
         autoMuteAi: false,
         autoConsentRollCall: true,
+        captionsEnabled: true,
         rawMicMode: false,
         camMirror: false,
         camZoom: 1,
@@ -1898,6 +1944,7 @@ C: Another coworker line... [REACT 👍]`;
           micVolume: 1.6,
           aiVolume: 0.7,
           micVoiceBoost: true,
+          micPreset: 'crisp',
           zoomCallEq: true,
           handoverBeatMs: 400
         }
@@ -1916,8 +1963,10 @@ C: Another coworker line... [REACT 👍]`;
     if (!p.castOverrides) p.castOverrides = {};
     if (!p.checkedItems) p.checkedItems = {};
     if (!p.settings) p.settings = createProject().settings;
-    if (!p.settings.mixer) p.settings.mixer = { micVolume: 1.6, aiVolume: 0.7, micVoiceBoost: true, zoomCallEq: true, handoverBeatMs: 400 };
+    if (!p.settings.mixer) p.settings.mixer = { micVolume: 1.6, aiVolume: 0.7, micVoiceBoost: true, micPreset: 'crisp', zoomCallEq: true, handoverBeatMs: 400 };
+    if (!p.settings.mixer.micPreset) p.settings.mixer.micPreset = p.settings.mixer.micVoiceBoost === false ? 'off' : 'crisp';
     if (p.settings.autoConsentRollCall === undefined) p.settings.autoConsentRollCall = true;
+    if (p.settings.captionsEnabled === undefined) p.settings.captionsEnabled = true;
     if (p.settings.rawMicMode === undefined) p.settings.rawMicMode = false;
     return p;
   }
@@ -2045,7 +2094,6 @@ C: Another coworker line... [REACT 👍]`;
             const pm = rest.match(/^(.+?)\s*(?:=|->|:)\s*(.+)$/);
             if (pm) { pronounce[pm[1].trim()] = pm[2].trim(); customPronCount++; }
           } else if (keyLow === 'human' && rest) {
-            // Support BOTH "@human Name | Role | #hex" AND legacy "@human A"
             if (/^[A-Za-z0-9_-]{1,3}$/.test(rest) && !rest.includes('|')) {
               human.key = rest.toUpperCase();
             } else {
@@ -2099,7 +2147,6 @@ C: Another coworker line... [REACT 👍]`;
       }
     }
 
-    // Clear stale speaker profiles from overrides
     const validIds = new Set(cast.map((c) => c.id));
     for (const k of Object.keys(proj.castOverrides)) {
       if (!validIds.has(k)) delete proj.castOverrides[k];
@@ -2128,7 +2175,6 @@ C: Another coworker line... [REACT 👍]`;
       });
     });
 
-    // Runtime estimate (~145 WPM + pauses + consent roll-call)
     let words = turns.reduce((a, t) => a + t.totalWords, 0);
     let pauseSec = 0;
     for (const t of turns) {
@@ -2160,14 +2206,12 @@ C: Another coworker line... [REACT 👍]`;
       estSeconds
     };
 
-    // Auto-sync project title when @unit or @title changes
     const computedTitle = [meta.unit, meta.title].filter(Boolean).join(' — ');
     if (computedTitle && proj.title !== computedTitle) {
       proj.title = computedTitle;
       renderProjectDropdown();
     }
 
-    // Assign default voices / rates (1.15 female, 1.12 male when rate: omitted)
     cast.forEach((c, idx) => {
       if (!proj.castOverrides[c.id]) {
         const vId = matchBestVoice(c, idx);
@@ -2324,14 +2368,30 @@ C: Another coworker line... [REACT 👍]`;
       studioAudioCtx = new AC();
       recordAudioDest = studioAudioCtx.createMediaStreamDestination();
 
-      // Mic nodes: micSource -> [Mic Voice Boost] -> micGain -> micAnalyser -> recordAudioDest (NEVER to speakers!)
+      // Upgraded 8-Stage Broadcast-Clarity Mic DSP Chain (NEVER routed to speakers!)
+      // 1. Rumble Cut (highpass 100Hz, Q 0.7)
       micHp = studioAudioCtx.createBiquadFilter();
-      micHp.type = 'highpass'; micHp.frequency.value = 85;
+      micHp.type = 'highpass'; micHp.frequency.value = 100; micHp.Q.value = 0.7;
+      // 2. De-Mud Cut (peaking 280Hz, Q 1.1, -4.5 dB)
+      micDeMud = studioAudioCtx.createBiquadFilter();
+      micDeMud.type = 'peaking'; micDeMud.frequency.value = 280; micDeMud.Q.value = 1.1; micDeMud.gain.value = -4.5;
+      // 3. Speech Clarity Boost (peaking 3500Hz, Q 1.0, +4.5 dB)
       micPeak = studioAudioCtx.createBiquadFilter();
-      micPeak.type = 'peaking'; micPeak.frequency.value = 2800; micPeak.Q.value = 1.0; micPeak.gain.value = 2.5;
+      micPeak.type = 'peaking'; micPeak.frequency.value = 3500; micPeak.Q.value = 1.0; micPeak.gain.value = 4.5;
+      // 4. Crispness Shelf (highshelf 7500Hz, +2.0 dB)
+      micAir = studioAudioCtx.createBiquadFilter();
+      micAir.type = 'highshelf'; micAir.frequency.value = 7500; micAir.gain.value = 2.0;
+      // 5. Voice Leveller (DynamicsCompressorNode)
       micComp = studioAudioCtx.createDynamicsCompressor();
-      micComp.threshold.value = -24; micComp.knee.value = 16; micComp.ratio.value = 4; micComp.attack.value = 0.005; micComp.release.value = 0.12;
+      micComp.threshold.value = -28; micComp.knee.value = 14; micComp.ratio.value = 4.5; micComp.attack.value = 0.004; micComp.release.value = 0.14;
+      // 6. Makeup Gain (1.5)
+      micMakeup = studioAudioCtx.createGain();
+      micMakeup.gain.value = 1.5;
+      // 7. User micGainNode (controlled by Mixer Mic slider)
       micGain = studioAudioCtx.createGain();
+      // 8. Safety Brickwall Limiter (threshold -2, knee 0, ratio 20, attack 0.001, release 0.05)
+      micLimiter = studioAudioCtx.createDynamicsCompressor();
+      micLimiter.threshold.value = -2; micLimiter.knee.value = 0; micLimiter.ratio.value = 20; micLimiter.attack.value = 0.001; micLimiter.release.value = 0.05;
       micAnalyser = studioAudioCtx.createAnalyser();
       micAnalyser.fftSize = 256;
 
@@ -2358,10 +2418,11 @@ C: Another coworker line... [REACT 👍]`;
   function applyMixerGraph() {
     if (!studioAudioCtx) return;
     const m = activeProj().settings.mixer;
+    const now = studioAudioCtx.currentTime;
 
     // Rewire AI chain
     [aiMasterGain, aiHp, aiPeak, aiLp, aiComp, aiAnalyser].forEach((n) => { try { n.disconnect(); } catch {} });
-    aiMasterGain.gain.setTargetAtTime(m.aiVolume, studioAudioCtx.currentTime, 0.02);
+    aiMasterGain.gain.setTargetAtTime(m.aiVolume, now, 0.02);
     if (m.zoomCallEq) {
       aiMasterGain.connect(aiHp); aiHp.connect(aiPeak); aiPeak.connect(aiLp); aiLp.connect(aiComp); aiComp.connect(aiAnalyser);
     } else {
@@ -2370,17 +2431,42 @@ C: Another coworker line... [REACT 👍]`;
     aiAnalyser.connect(studioAudioCtx.destination);
     aiAnalyser.connect(recordAudioDest);
 
+    // Apply Mic Clarity Preset parameters
+    const preset = (!m.micVoiceBoost || m.micPreset === 'off') ? 'off' : (m.micPreset || 'crisp');
+    if (preset === 'natural') {
+      micHp.frequency.setTargetAtTime(100, now, 0.02);
+      micDeMud.frequency.setTargetAtTime(280, now, 0.02); micDeMud.Q.setTargetAtTime(1.1, now, 0.02); micDeMud.gain.setTargetAtTime(-2.0, now, 0.02);
+      micPeak.frequency.setTargetAtTime(3200, now, 0.02); micPeak.Q.setTargetAtTime(1.0, now, 0.02); micPeak.gain.setTargetAtTime(2.5, now, 0.02);
+      micAir.frequency.setTargetAtTime(7500, now, 0.02); micAir.gain.setTargetAtTime(1.0, now, 0.02);
+      micComp.threshold.setTargetAtTime(-24, now, 0.02); micComp.knee.setTargetAtTime(16, now, 0.02); micComp.ratio.setTargetAtTime(3.0, now, 0.02);
+      micMakeup.gain.setTargetAtTime(1.25, now, 0.02);
+    } else if (preset === 'crisp') {
+      micHp.frequency.setTargetAtTime(100, now, 0.02);
+      micDeMud.frequency.setTargetAtTime(280, now, 0.02); micDeMud.Q.setTargetAtTime(1.1, now, 0.02); micDeMud.gain.setTargetAtTime(-4.5, now, 0.02);
+      micPeak.frequency.setTargetAtTime(3500, now, 0.02); micPeak.Q.setTargetAtTime(1.0, now, 0.02); micPeak.gain.setTargetAtTime(4.5, now, 0.02);
+      micAir.frequency.setTargetAtTime(7500, now, 0.02); micAir.gain.setTargetAtTime(2.0, now, 0.02);
+      micComp.threshold.setTargetAtTime(-28, now, 0.02); micComp.knee.setTargetAtTime(14, now, 0.02); micComp.ratio.setTargetAtTime(4.5, now, 0.02);
+      micMakeup.gain.setTargetAtTime(1.5, now, 0.02);
+    }
+
     // Rewire Mic chain (NEVER route mic to speakers!)
-    [micSourceNode, micHp, micPeak, micComp, micGain, micAnalyser].forEach((n) => { if (n) try { n.disconnect(); } catch {} });
-    micGain.gain.setTargetAtTime(userMuted ? 0 : m.micVolume, studioAudioCtx.currentTime, 0.02);
+    [micSourceNode, micHp, micDeMud, micPeak, micAir, micComp, micMakeup, micGain, micLimiter, micAnalyser].forEach((n) => { if (n) try { n.disconnect(); } catch {} });
+    micGain.gain.setTargetAtTime(userMuted ? 0 : m.micVolume, now, 0.02);
     if (micSourceNode) {
-      if (m.micVoiceBoost) {
-        micSourceNode.connect(micHp); micHp.connect(micPeak); micPeak.connect(micComp); micComp.connect(micGain);
+      if (preset !== 'off') {
+        micSourceNode.connect(micHp);
+        micHp.connect(micDeMud);
+        micDeMud.connect(micPeak);
+        micPeak.connect(micAir);
+        micAir.connect(micComp);
+        micComp.connect(micMakeup);
+        micMakeup.connect(micGain);
       } else {
         micSourceNode.connect(micGain);
       }
     }
-    micGain.connect(micAnalyser);
+    micGain.connect(micLimiter);
+    micLimiter.connect(micAnalyser);
     micAnalyser.connect(recordAudioDest);
   }
 
@@ -2410,7 +2496,8 @@ C: Another coworker line... [REACT 👍]`;
 
     const p = activeProj();
     const raw = Boolean(p.settings.rawMicMode);
-    const opts = { echoCancellation: !raw, noiseSuppression: !raw, autoGainControl: !raw };
+    // Cleaner capture: always disable Chromium's muddy noiseSuppression & autoGainControl
+    const opts = { echoCancellation: !raw, noiseSuppression: false, autoGainControl: false };
     if (p.settings.selectedMicId) opts.deviceId = { ideal: p.settings.selectedMicId };
 
     try {
@@ -2418,7 +2505,7 @@ C: Another coworker line... [REACT 👍]`;
     } catch {
       try {
         sharedMicStream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: !raw, noiseSuppression: !raw, autoGainControl: !raw },
+          audio: { echoCancellation: !raw, noiseSuppression: false, autoGainControl: false },
           video: false
         });
       } catch (e2) {
@@ -2443,7 +2530,10 @@ C: Another coworker line... [REACT 👍]`;
 
     const tick = () => {
       const now = performance.now();
+      const dtSec = lastVuTickMs ? Math.min(0.2, (now - lastVuTickMs) / 1000) : 0;
+      lastVuTickMs = now;
       let micRms = 0;
+
       if (micAnalyser && hasLiveMic()) {
         micAnalyser.getFloatTimeDomainData(micBuf);
         let s = 0;
@@ -2456,8 +2546,28 @@ C: Another coworker line... [REACT 👍]`;
         if (!userMuted && micRms > 0.03) {
           speakingMap['YOU'] = { speaking: true, lastLoudMs: now };
           lastActiveSpeakerId = 'YOU';
+          // Advance YOU: rolling captions at ~2.4 words/sec ONLY while speaking
+          const curTurn = parsed.turns[currentTurnIdx];
+          if (curTurn && curTurn.isYou && !consentActive && youCaptionChunks.length) {
+            if (captionHideTimer) { clearTimeout(captionHideTimer); captionHideTimer = null; }
+            if (youCaptionChunks.length > 1) {
+              youCaptionSpokenWords += dtSec * 2.4;
+              let nextChunk = youCaptionChunkIdx;
+              for (let i = 0; i < youCaptionChunks.length; i++) {
+                if (youCaptionSpokenWords >= youCaptionChunks[i].startWord) nextChunk = i;
+              }
+              if (nextChunk !== youCaptionChunkIdx) {
+                youCaptionChunkIdx = nextChunk;
+                showCaption(parsed.human.name, youCaptionChunks[youCaptionChunkIdx].text);
+              }
+            }
+          }
         } else if (speakingMap['YOU'] && now - speakingMap['YOU'].lastLoudMs > 280) {
           speakingMap['YOU'].speaking = false;
+          // Auto-hide after ~3.5s of silence if nobody is speaking
+          if (activeCaption.visible && !activeAiSpeakerId && !captionHideTimer) {
+            scheduleCaptionHide(3500);
+          }
         }
       }
 
@@ -2530,7 +2640,6 @@ C: Another coworker line... [REACT 👍]`;
       }
     }
     const rms = cnt ? Math.sqrt(sumSq / cnt) : 0;
-    // Target RMS = 0.085, peak cap <= 0.85
     let gain = rms > 0.0005 ? (0.085 / rms) : 1.0;
     gain = Math.min(gain, 4.0);
     if (peak * gain > 0.85) gain = 0.85 / peak;
@@ -2741,6 +2850,93 @@ C: Another coworker line... [REACT 👍]`;
     }
   }
 
+  // ==================== ZOOM LIVE CAPTIONS (CC) ====================
+  function sanitizeCaptionText(raw) {
+    return String(raw || '')
+      .replace(/\[(SLIDE\s+\d+|SHARE:\s*[^\]]+|STOP\s+SHARE|CHAT\s+[^:\]]+:\s*[^\]]+|REACT\s+[^\]]+|PAUSE\s+[\d.]+s?)\]/gi, ' ')
+      .replace(/\([^)]*\)/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function splitIntoCaptionChunks(cleanText, targetWords = 12) {
+    const clean = sanitizeCaptionText(cleanText);
+    if (!clean) return [];
+    const clauses = clean.split(/(?<=[.!?;,])\s+/).filter(Boolean);
+    const chunks = [];
+    let buf = [];
+    let wordCursor = 0;
+
+    const flush = () => {
+      if (!buf.length) return;
+      chunks.push({ text: buf.join(' '), startWord: wordCursor, endWord: wordCursor + buf.length, wordCount: buf.length });
+      wordCursor += buf.length;
+      buf = [];
+    };
+
+    for (const cl of clauses) {
+      const wds = cl.split(/\s+/).filter(Boolean);
+      for (const w of wds) {
+        buf.push(w);
+        if (buf.length >= targetWords) flush();
+      }
+      if (buf.length >= 9) flush();
+    }
+    flush();
+    return chunks;
+  }
+
+  function getRollingCaptionWindow(words, currentIdx, winSize = 12) {
+    if (!words.length) return '';
+    const page = Math.floor(Math.max(0, currentIdx) / winSize);
+    const start = page * winSize;
+    return words.slice(start, start + winSize).join(' ');
+  }
+
+  function showCaption(speakerName, text) {
+    const el = $('zoom-captions');
+    if (!activeProj().settings.captionsEnabled || !text) {
+      hideCaptionNow();
+      return;
+    }
+    if (captionHideTimer) { clearTimeout(captionHideTimer); captionHideTimer = null; }
+    activeCaption = { visible: true, speaker: speakerName, text };
+    if (el) {
+      el.innerHTML = `<span class="cc-speaker">${esc(speakerName)}:</span> ${esc(text)}`;
+      el.classList.remove('hidden');
+    }
+  }
+
+  function hideCaptionNow() {
+    if (captionHideTimer) { clearTimeout(captionHideTimer); captionHideTimer = null; }
+    activeCaption = { visible: false, speaker: '', text: '' };
+    const el = $('zoom-captions');
+    if (el) el.classList.add('hidden');
+  }
+
+  function scheduleCaptionHide(ms = 3500) {
+    if (captionHideTimer) clearTimeout(captionHideTimer);
+    captionHideTimer = setTimeout(() => {
+      captionHideTimer = null;
+      const userSpeaking = Boolean(speakingMap['YOU'] && speakingMap['YOU'].speaking);
+      if (!activeAiSpeakerId && !userSpeaking) {
+        hideCaptionNow();
+      }
+    }, ms);
+  }
+
+  function startYouTurnCaptions(turn, startWordIdx = 0) {
+    if (!turn || !turn.isYou) return;
+    youCaptionChunks = splitIntoCaptionChunks(turn.spokenOnly, 12);
+    youCaptionChunkIdx = 0;
+    youCaptionSpokenWords = Math.max(0, startWordIdx);
+    if (!youCaptionChunks.length) { hideCaptionNow(); return; }
+    for (let i = 0; i < youCaptionChunks.length; i++) {
+      if (startWordIdx >= youCaptionChunks[i].startWord) youCaptionChunkIdx = i;
+    }
+    showCaption(parsed.human.name, youCaptionChunks[youCaptionChunkIdx].text);
+  }
+
   // ==================== PLAYBACK ENGINE & ANTI-AUTO-SKIP ====================
   function cancelAllPlayback() {
     playbackToken++;
@@ -2838,6 +3034,10 @@ C: Another coworker line... [REACT 👍]`;
     await new Promise((r) => { unmuteTimer = setTimeout(r, 25); });
     if (myToken !== playbackToken) return false;
 
+    const capWords = sanitizeCaptionText(text).split(/\s+/).filter(Boolean);
+    const spkObj = parsed.cast.find((c) => c.id === speakerId);
+    const spkName = spkObj ? spkObj.name : speakerId;
+
     if (p.settings.voiceEngine === 'bridge' && bridgeOnline) {
       let data;
       try {
@@ -2861,6 +3061,10 @@ C: Another coworker line... [REACT 👍]`;
         offsetSec = Math.min(buffer.duration - 0.04, (startWordIdx / Math.max(1, words.length)) * buffer.duration);
       }
 
+      if (capWords.length) {
+        showCaption(spkName, getRollingCaptionWindow(capWords, Math.min(startWordIdx, capWords.length - 1), 12));
+      }
+
       return new Promise((resolve) => {
         if (myToken !== playbackToken) { resolve(false); return; }
         const src = ctx.createBufferSource();
@@ -2872,21 +3076,30 @@ C: Another coworker line... [REACT 👍]`;
         if (zoomViewMode === 'speaker') renderZoomStage();
 
         const startCtxTime = ctx.currentTime;
+        let lastCapWord = -1;
         const loop = () => {
           if (myToken !== playbackToken) return;
           const elapsed = offsetSec + (ctx.currentTime - startCtxTime);
+          let mappedWord = -1;
           if (boundaries.length) {
             let cur = -1;
             for (let i = 0; i < boundaries.length; i++) {
               if (elapsed >= boundaries[i].start) cur = i;
               else break;
             }
-            if (cur >= 0 && onWord) {
-              const mapped = Math.min(words.length - 1, Math.round((cur / Math.max(1, boundaries.length - 1)) * (words.length - 1)));
-              onWord(mapped);
+            if (cur >= 0) {
+              mappedWord = Math.min(words.length - 1, Math.round((cur / Math.max(1, boundaries.length - 1)) * (words.length - 1)));
             }
           } else if (words.length && buffer.duration > 0) {
-            if (onWord) onWord(Math.min(words.length - 1, Math.floor((elapsed / buffer.duration) * words.length)));
+            mappedWord = Math.min(words.length - 1, Math.floor((elapsed / buffer.duration) * words.length));
+          }
+          if (mappedWord >= 0) {
+            if (onWord) onWord(mappedWord);
+            if (capWords.length && mappedWord !== lastCapWord) {
+              lastCapWord = mappedWord;
+              const capIdx = Math.min(capWords.length - 1, Math.round((mappedWord / Math.max(1, words.length - 1)) * (capWords.length - 1)));
+              showCaption(spkName, getRollingCaptionWindow(capWords, capIdx, 12));
+            }
           }
           highlightRaf = requestAnimationFrame(loop);
         };
@@ -2898,6 +3111,7 @@ C: Another coworker line... [REACT 👍]`;
           if (myToken !== playbackToken) { resolve(false); return; }
           activeAiSpeakerId = null;
           scheduleAutoMute(speakerId);
+          scheduleCaptionHide(3500);
           resolve(true);
         };
         try { src.start(0, offsetSec); } catch { activeAiSpeakerId = null; resolve(false); }
@@ -2915,12 +3129,15 @@ C: Another coworker line... [REACT 👍]`;
         if (au) u.voice = au;
         activeAiSpeakerId = speakerId;
         speakingMap[speakerId] = { speaking: true, lastLoudMs: performance.now() };
+        if (capWords.length) showCaption(spkName, getRollingCaptionWindow(capWords, Math.min(startWordIdx, capWords.length - 1), 12));
         u.onboundary = (ev) => {
           if (myToken !== playbackToken) return;
           speakingMap[speakerId] = { speaking: true, lastLoudMs: performance.now() };
-          if (ev.name === 'word' && onWord) {
+          if (ev.name === 'word') {
             const before = sliced.slice(0, ev.charIndex).trim();
-            onWord(Math.min(words.length - 1, startWordIdx + (before ? before.split(/\s+/).length : 0)));
+            const wIdx = Math.min(words.length - 1, startWordIdx + (before ? before.split(/\s+/).length : 0));
+            if (onWord) onWord(wIdx);
+            if (capWords.length) showCaption(spkName, getRollingCaptionWindow(capWords, Math.min(capWords.length - 1, wIdx), 12));
           }
         };
         u.onend = () => {
@@ -2928,6 +3145,7 @@ C: Another coworker line... [REACT 👍]`;
           activeAiSpeakerId = null;
           speakingMap[speakerId] = { speaking: false, lastLoudMs: 0 };
           scheduleAutoMute(speakerId);
+          scheduleCaptionHide(3500);
           resolve(true);
         };
         u.onerror = () => { activeAiSpeakerId = null; resolve(false); };
@@ -2976,7 +3194,9 @@ C: Another coworker line... [REACT 👍]`;
       renderTeleprompter();
       prefetchUpcoming(1);
       const next = parsed.turns[1];
-      if (!next.isYou && activeProj().settings.autoChain) {
+      if (next.isYou) {
+        startYouTurnCaptions(next, 0);
+      } else if (activeProj().settings.autoChain) {
         autoChainTimer = setTimeout(() => {
           if (myToken !== playbackToken) return;
           playCurrentTurn(0);
@@ -2998,6 +3218,7 @@ C: Another coworker line... [REACT 👍]`;
     if (!turn) return;
     if (turn.isYou) {
       for (const s of turn.segments) if (s.type === 'cue') executeCue(s.cue);
+      startYouTurnCaptions(turn, 0);
       if (isRehearsing) {
         const myToken = playbackToken;
         rehearsalTimer = setTimeout(() => {
@@ -3007,6 +3228,8 @@ C: Another coworker line... [REACT 👍]`;
       }
     } else if (autoPlayAi) {
       playCurrentTurn(0);
+    } else {
+      hideCaptionNow();
     }
   }
 
@@ -3049,7 +3272,7 @@ C: Another coworker line... [REACT 👍]`;
       const next = parsed.turns[nextIdx];
       if (!next.isYou && activeProj().settings.autoChain) {
         const base = activeProj().settings.mixer.handoverBeatMs || 400;
-        const beat = Math.max(120, Math.round(base + (Math.random() * 160 - 80))); // 320–480ms at 400ms
+        const beat = Math.max(120, Math.round(base + (Math.random() * 160 - 80)));
         autoChainTimer = setTimeout(() => {
           if (myToken !== playbackToken) return;
           goToTurn(nextIdx, true);
@@ -3061,6 +3284,7 @@ C: Another coworker line... [REACT 👍]`;
           renderTeleprompter();
           prefetchUpcoming(nextIdx + 1);
           for (const s of next.segments) if (s.type === 'cue') executeCue(s.cue);
+          startYouTurnCaptions(next, 0);
           if (isRehearsing) {
             rehearsalTimer = setTimeout(() => {
               if (myToken !== playbackToken || !isRehearsing) return;
@@ -3127,6 +3351,8 @@ C: Another coworker line... [REACT 👍]`;
     renderChecklistPopover();
     renderZoomStage();
     renderTeleprompter();
+    hideCaptionNow();
+    if (parsed.turns[0]) startYouTurnCaptions(parsed.turns[0], 0);
     prefetchUpcoming(0);
     toast('Reset cleanly to Turn 0.', 'ok');
   }
@@ -3134,10 +3360,10 @@ C: Another coworker line... [REACT 👍]`;
   // ==================== TELEPROMPTER RENDERING ====================
   function buildTurnWordsFragment(turn, idx) {
     const frag = document.createDocumentFragment();
+    let youCleanWordCursor = 0;
     turn.segments.forEach((seg) => {
       if (seg.type === 'text') {
         if (turn.isYou) {
-          // Render parenthetical acting cues like (nod, listen) in subtle muted italic
           const parts = seg.text.split(/(\([^)]+\))/g);
           parts.forEach((part) => {
             if (!part) return;
@@ -3147,7 +3373,18 @@ C: Another coworker line... [REACT 👍]`;
               sp.textContent = part + ' ';
               frag.appendChild(sp);
             } else {
-              frag.appendChild(document.createTextNode(part + ' '));
+              part.trim().split(/\s+/).filter(Boolean).forEach((w) => {
+                const wPos = youCleanWordCursor++;
+                const sp = document.createElement('span');
+                sp.className = 'turn-word';
+                sp.textContent = w + ' ';
+                sp.title = 'Click to jump live caption here';
+                sp.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  if (currentTurnIdx === idx) startYouTurnCaptions(turn, wPos);
+                });
+                frag.appendChild(sp);
+              });
             }
           });
         } else {
@@ -3228,7 +3465,6 @@ C: Another coworker line... [REACT 👍]`;
       }
       zone.appendChild(wrap);
     } else {
-      // Full Script Mode
       parsed.turns.forEach((t, idx) => {
         const card = document.createElement('div');
         card.className = 'full-turn-card'
@@ -3302,6 +3538,10 @@ C: Another coworker line... [REACT 👍]`;
     $('z-video-lbl').textContent = userVideoOff ? 'Start Video' : 'Stop Video';
     $('z-btn-video').classList.toggle('red-icon', userVideoOff);
 
+    const ccOn = Boolean(activeProj().settings.captionsEnabled);
+    $('z-btn-cc').classList.toggle('cc-active', ccOn);
+    $('z-cc-lbl').textContent = ccOn ? 'Hide Captions' : 'Show Captions';
+
     const participants = [
       { id: 'YOU', name: parsed.human.name, color: parsed.human.color || '#0E71EB', isYou: true, isMuted: userMuted },
       ...parsed.cast.map((c) => ({ id: c.id, name: c.name, color: c.color, isYou: false, isMuted: Boolean(aiMutedMap[c.id]) }))
@@ -3360,6 +3600,24 @@ C: Another coworker line... [REACT 👍]`;
     ctx.arcTo(x, y + h, x, y, r);
     ctx.arcTo(x, y, x + w, y, r);
     ctx.closePath();
+  }
+
+  function wrapCanvasLines(ctx, text, maxW, maxLines = 2) {
+    const words = String(text || '').split(/\s+/).filter(Boolean);
+    const lines = [];
+    let cur = '';
+    for (const w of words) {
+      const test = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(test).width > maxW && cur) {
+        lines.push(cur);
+        cur = w;
+        if (lines.length === maxLines) break;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur && lines.length < maxLines) lines.push(cur);
+    return lines;
   }
 
   function drawDirectCanvas() {
@@ -3522,6 +3780,33 @@ C: Another coworker line... [REACT 👍]`;
       }
     }
 
+    // Live Captions Overlay on Direct Canvas
+    if (activeProj().settings.captionsEnabled && activeCaption.visible && activeCaption.text) {
+      ctx.save();
+      ctx.font = `500 ${16 * sc}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      const fullLine = `${activeCaption.speaker}: ${activeCaption.text}`;
+      const maxBoxW = W * 0.74;
+      const lines = wrapCanvasLines(ctx, fullLine, maxBoxW - 28 * sc, 2);
+      if (lines.length) {
+        const longest = Math.max(...lines.map((l) => ctx.measureText(l).width));
+        const boxW = Math.min(maxBoxW, longest + 28 * sc);
+        const lineH = 22 * sc;
+        const boxH = lines.length * lineH + 14 * sc;
+        const bx = (W - boxW) / 2;
+        const by = H - 64 * sc - boxH;
+        ctx.fillStyle = 'rgba(15, 15, 18, 0.86)';
+        roundRect(ctx, bx, by, boxW, boxH, 6 * sc);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        lines.forEach((l, i) => {
+          ctx.fillText(l, W / 2, by + 7 * sc + (i + 0.5) * lineH);
+        });
+      }
+      ctx.restore();
+    }
+
     // Bottom Zoom Toolbar
     ctx.fillStyle = '#1c1c1c';
     ctx.fillRect(0, H - 52 * sc, W, 52 * sc);
@@ -3532,12 +3817,14 @@ C: Another coworker line... [REACT 👍]`;
     ctx.font = `500 ${12 * sc}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
     ctx.fillText(userMuted ? 'Unmute' : 'Mute', 24 * sc, H - 21 * sc);
     ctx.fillText(userVideoOff ? 'Start Video' : 'Stop Video', 92 * sc, H - 21 * sc);
-    ctx.fillText(`Participants (${participants.length})`, W / 2 - 150 * sc, H - 21 * sc);
-    ctx.fillText('Chat', W / 2 - 20 * sc, H - 21 * sc);
+    ctx.fillText(`Participants (${participants.length})`, W / 2 - 190 * sc, H - 21 * sc);
+    ctx.fillText('Chat', W / 2 - 60 * sc, H - 21 * sc);
     ctx.fillStyle = '#22c55e';
-    ctx.fillText(sharing ? 'Stop Share' : 'Share Screen', W / 2 + 44 * sc, H - 21 * sc);
+    ctx.fillText(sharing ? 'Stop Share' : 'Share Screen', W / 2 + 4 * sc, H - 21 * sc);
+    ctx.fillStyle = activeProj().settings.captionsEnabled ? '#ffffff' : '#d4d4d8';
+    ctx.fillText(activeProj().settings.captionsEnabled ? 'Hide Captions' : 'Show Captions', W / 2 + 106 * sc, H - 21 * sc);
     ctx.fillStyle = '#d4d4d8';
-    ctx.fillText('Reactions', W / 2 + 150 * sc, H - 21 * sc);
+    ctx.fillText('Reactions', W / 2 + 204 * sc, H - 21 * sc);
 
     ctx.fillStyle = '#e02828';
     roundRect(ctx, W - 74 * sc, H - 38 * sc, 56 * sc, 26 * sc, 6 * sc);
@@ -3600,9 +3887,8 @@ C: Another coworker line... [REACT 👍]`;
     }
 
     ensureAudioCtx();
-    await ensureSharedMic(false); // Reuses live sharedMicStream (no Windows NotReadableError!)
+    await ensureSharedMic(false);
 
-    // Private 3-2-1 countdown inside #director-panel ONLY
     const cd = $('private-countdown'), num = $('countdown-num');
     cd.classList.remove('hidden');
     for (let n = 3; n >= 1; n--) {
@@ -4031,7 +4317,8 @@ C: Another coworker line... [REACT 👍]`;
     $('mix-ai-val').textContent = Math.round(m.aiVolume * 100) + '%';
     $('mix-beat-ms').value = m.handoverBeatMs || 400;
     $('mix-beat-val').textContent = (m.handoverBeatMs || 400) + 'ms';
-    $('mix-mic-boost').checked = Boolean(m.micVoiceBoost);
+    $('mix-mic-boost').checked = Boolean(m.micVoiceBoost) && m.micPreset !== 'off';
+    $('mix-mic-preset').value = m.micVoiceBoost ? (m.micPreset || 'crisp') : 'off';
     $('mix-zoom-eq').checked = Boolean(m.zoomCallEq);
     $('mix-auto-mute').checked = Boolean(p.settings.autoMuteAi);
 
@@ -4144,6 +4431,7 @@ C: Another coworker line... [REACT 👍]`;
     renderAdlibSpeakers();
     renderZoomStage();
     renderTeleprompter();
+    if (parsed.turns[0]) startYouTurnCaptions(parsed.turns[0], 0);
     prefetchUpcoming(0);
   }
 
@@ -4153,6 +4441,7 @@ C: Another coworker line... [REACT 👍]`;
       stopRecording();
     }
     cancelAllPlayback();
+    hideCaptionNow();
     isRehearsing = false;
     $('btn-rehearse').classList.remove('active-green');
     ['mixer-popover', 'checklist-popover', 'backchannels-popover'].forEach((id) => $(id).classList.add('hidden'));
@@ -4162,7 +4451,6 @@ C: Another coworker line... [REACT 👍]`;
 
   // ==================== EVENTS ====================
   function bindEvents() {
-    // Lobby tabs
     document.querySelectorAll('.lobby-tab').forEach((b) => {
       b.addEventListener('click', () => {
         document.querySelectorAll('.lobby-tab').forEach((x) => x.classList.remove('active'));
@@ -4175,7 +4463,6 @@ C: Another coworker line... [REACT 👍]`;
       });
     });
 
-    // Project switcher
     $('project-select').addEventListener('change', (e) => { library.activeId = e.target.value; saveLibrary(); syncProjectToUI(); });
     $('btn-new-proj').addEventListener('click', () => {
       const p = createProject('New Roleplay Unit');
@@ -4197,7 +4484,6 @@ C: Another coworker line... [REACT 👍]`;
       saveLibrary(); syncProjectToUI();
     });
 
-    // Export menu
     $('btn-export-menu').addEventListener('click', (e) => { e.stopPropagation(); $('export-menu').classList.toggle('hidden'); });
     document.addEventListener('click', () => {
       $('export-menu').classList.add('hidden');
@@ -4233,7 +4519,6 @@ C: Another coworker line... [REACT 👍]`;
     $('menu-copy-clean-min').addEventListener('click', copyCleanMinutes);
     $('menu-dl-md-min').addEventListener('click', downloadMdMinutes);
 
-    // Tab 1 controls
     $('btn-toggle-details').addEventListener('click', () => $('meeting-details-drawer').classList.toggle('hidden'));
     $('btn-copy-format-prompt').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(SCRIPT_FORMAT_PROMPT); toast('Copied Script Format Prompt!', 'ok'); }
@@ -4263,13 +4548,11 @@ C: Another coworker line... [REACT 👍]`;
       saveLibrary(); renderSummary();
     });
 
-    // Tab 2 controls
     $('voice-engine-select').addEventListener('change', (e) => { activeProj().settings.voiceEngine = e.target.value; saveLibrary(); checkBridgeHealth(true); });
     $('bridge-url-input').addEventListener('change', (e) => { activeProj().settings.bridgeUrl = e.target.value.trim(); saveLibrary(); checkBridgeHealth(false); });
     $('btn-reconnect-bridge').addEventListener('click', () => checkBridgeHealth(false));
     $('btn-pregen-lines').addEventListener('click', pregenerateAllAi);
 
-    // Tab 3 controls
     $('btn-refresh-devices').addEventListener('click', refreshDevices);
     $('cam-select').addEventListener('change', (e) => { activeProj().settings.selectedCamId = e.target.value; saveLibrary(); startCam(); });
     $('mic-select').addEventListener('change', (e) => { activeProj().settings.selectedMicId = e.target.value; saveLibrary(); ensureSharedMic(true); });
@@ -4284,13 +4567,12 @@ C: Another coworker line... [REACT 👍]`;
     });
     $('toggle-raw-mic').addEventListener('change', (e) => {
       activeProj().settings.rawMicMode = e.target.checked; saveLibrary(); ensureSharedMic(true);
-      toast(e.target.checked ? 'Raw Mic (Headphones Mode) enabled.' : 'Speaker echo/noise cancellation enabled.');
+      toast(e.target.checked ? 'Raw Mic (Headphones Mode) enabled.' : 'Speaker echo cancellation enabled.');
     });
     $('rec-quality-select').addEventListener('change', (e) => { activeProj().settings.quality = e.target.value; saveLibrary(); });
     $('btn-lobby-mix-check').addEventListener('click', () => runMixBalanceCheck('lobby'));
     $('btn-mixer-check').addEventListener('click', () => runMixBalanceCheck('mixer'));
 
-    // Deck dropzone
     const dz = $('deck-dropzone');
     dz.addEventListener('click', () => $('deck-file-input').click());
     dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
@@ -4298,12 +4580,10 @@ C: Another coworker line... [REACT 👍]`;
     dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('dragover'); if (e.dataTransfer.files.length) loadDeckFiles(e.dataTransfer.files); });
     $('deck-file-input').addEventListener('change', (e) => { if (e.target.files.length) loadDeckFiles(e.target.files); e.target.value = ''; });
 
-    // Studio entry / exit
     $('btn-enter-meeting').addEventListener('click', enterMeeting);
     $('btn-back-lobby').addEventListener('click', exitMeeting);
     $('z-btn-end').addEventListener('click', exitMeeting);
 
-    // Director bar controls
     $('btn-dock-mode').addEventListener('click', () => {
       const s = activeProj().settings; s.dockSide = !s.dockSide;
       $('studio-view').classList.toggle('layout-side', s.dockSide); saveLibrary();
@@ -4358,7 +4638,7 @@ C: Another coworker line... [REACT 👍]`;
     });
     $('btn-prev-turn').addEventListener('click', () => goToTurn(currentTurnIdx - 1, false));
     $('btn-next-turn').addEventListener('click', advanceTurn);
-    $('btn-stop-ai').addEventListener('click', cancelAllPlayback);
+    $('btn-stop-ai').addEventListener('click', () => { cancelAllPlayback(); hideCaptionNow(); });
 
     $('btn-slide-prev').addEventListener('click', () => { if (activeSharePage > 1) { activeSharePage--; renderZoomStage(); } });
     $('btn-slide-next').addEventListener('click', () => {
@@ -4366,11 +4646,29 @@ C: Another coworker line... [REACT 👍]`;
       if (it && it.type === 'pdf' && activeSharePage < it.pages.length) { activeSharePage++; renderZoomStage(); }
     });
 
-    // Mixer controls
+    // Mixer controls + 3-option Mic Clarity Preset selector
     $('mix-mic-vol').addEventListener('input', (e) => { const v = parseInt(e.target.value, 10); activeProj().settings.mixer.micVolume = v / 100; $('mix-mic-val').textContent = v + '%'; applyMixerGraph(); saveLibrary(); });
     $('mix-ai-vol').addEventListener('input', (e) => { const v = parseInt(e.target.value, 10); activeProj().settings.mixer.aiVolume = v / 100; $('mix-ai-val').textContent = v + '%'; applyMixerGraph(); saveLibrary(); });
     $('mix-beat-ms').addEventListener('input', (e) => { const v = parseInt(e.target.value, 10); activeProj().settings.mixer.handoverBeatMs = v; $('mix-beat-val').textContent = v + 'ms'; saveLibrary(); });
-    $('mix-mic-boost').addEventListener('change', (e) => { activeProj().settings.mixer.micVoiceBoost = e.target.checked; applyMixerGraph(); saveLibrary(); });
+    $('mix-mic-boost').addEventListener('change', (e) => {
+      const m = activeProj().settings.mixer;
+      m.micVoiceBoost = e.target.checked;
+      if (!e.target.checked) {
+        m.micPreset = 'off';
+        $('mix-mic-preset').value = 'off';
+      } else if (m.micPreset === 'off') {
+        m.micPreset = 'crisp';
+        $('mix-mic-preset').value = 'crisp';
+      }
+      applyMixerGraph(); saveLibrary();
+    });
+    $('mix-mic-preset').addEventListener('change', (e) => {
+      const m = activeProj().settings.mixer;
+      m.micPreset = e.target.value;
+      m.micVoiceBoost = e.target.value !== 'off';
+      $('mix-mic-boost').checked = m.micVoiceBoost;
+      applyMixerGraph(); saveLibrary();
+    });
     $('mix-zoom-eq').addEventListener('change', (e) => { activeProj().settings.mixer.zoomCallEq = e.target.checked; applyMixerGraph(); saveLibrary(); });
     $('mix-auto-mute').addEventListener('change', (e) => {
       activeProj().settings.autoMuteAi = e.target.checked;
@@ -4408,18 +4706,27 @@ C: Another coworker line... [REACT 👍]`;
     };
     $('z-btn-share').addEventListener('click', toggleShare);
     $('btn-banner-stop-share').addEventListener('click', () => { activeShareIdx = -1; renderZoomStage(); });
+    $('z-btn-cc').addEventListener('click', () => {
+      const s = activeProj().settings;
+      s.captionsEnabled = !s.captionsEnabled;
+      saveLibrary();
+      renderZoomStage();
+      if (!s.captionsEnabled) {
+        hideCaptionNow();
+      } else if (parsed.turns[currentTurnIdx] && parsed.turns[currentTurnIdx].isYou && !consentActive) {
+        startYouTurnCaptions(parsed.turns[currentTurnIdx], 0);
+      }
+    });
     $('z-btn-react').addEventListener('click', () => {
       const em = ['👍', '👏', '🎉', '💡'];
       spawnReaction(em[Math.floor(Math.random() * em.length)]);
     });
 
-    // Blur clicked buttons in director panel so Space never double-fires
     $('director-panel').addEventListener('click', (e) => {
       const b = e.target && e.target.closest('button');
       if (b) b.blur();
     });
 
-    // Replay modal
     $('btn-save-video').addEventListener('click', () => {
       if (!lastBlob || !lastBlobUrl) return;
       const a = document.createElement('a');
@@ -4439,7 +4746,6 @@ C: Another coworker line... [REACT 👍]`;
     $('btn-rep-copy-clean').addEventListener('click', copyCleanMinutes);
     $('btn-rep-dl-md').addEventListener('click', downloadMdMinutes);
 
-    // Global hotkeys in Studio
     window.addEventListener('keydown', (e) => {
       if ($('studio-view').classList.contains('hidden')) return;
       if (!$('replay-modal').classList.contains('hidden')) return;
