@@ -1098,7 +1098,7 @@
             </div>
           </div>
           <div class="script-editor-wrap">
-            <textarea id="script-textarea" spellcheck="false" placeholder="@unit BSBOPS501&#10;@title Operational Plan Consultation&#10;@duration 5-8m&#10;@human You (Operations Manager)&#10;@sarah Sarah Chen (Finance Lead) | en-AU-NatashaNeural&#10;..."></textarea>
+            <textarea id="script-textarea" spellcheck="false" placeholder="@unit BSBOPS501&#10;@title Operational Plan Consultation&#10;@duration 5-8m&#10;@human Vincent Rasskazov | Cafe Division Manager | #0E71EB&#10;@B Drew Mullen | Bondi Beach Site Manager | voice:Natasha | rate:1.15 | pitch:1.0 | #059669&#10;..."></textarea>
             <div class="details-drawer">
               <button id="btn-toggle-details" class="details-toggle">
                 <span>Meeting Details &amp; Turn 0 Consent Settings</span>
@@ -1495,6 +1495,8 @@
     'en-AU-AnnetteNeural', 'en-AU-KenNeural', 'en-AU-CarlyNeural', 'en-AU-DuncanNeural',
     'en-AU-ElsieNeural', 'en-AU-KimNeural', 'en-AU-NeilNeural', 'en-AU-TimNeural', 'en-AU-TinaNeural'
   ];
+  const EDGE_VOICE_RE = /^[a-z]{2}-[A-Z]{2}-.+Neural$/i;
+  const HEX_COLOR_RE = /^#[0-9a-f]{3,8}$/i;
   const AVATAR_PALETTE = ['#0e72ed', '#10b981', '#8b5cf6', '#f59e0b', '#ec4899', '#06b6d4', '#ef4444'];
   const MIME_CANDIDATES = [
     'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
@@ -1508,10 +1510,10 @@
 @title Operational Plan Consultation
 @meeting Q3 Resource & Risk Alignment
 @duration 4-6m
-@human Alex Rivera (Operations Manager)
+@human Alex Rivera | Operations Manager | #0E71EB
 @disclosure Before we start, please note this meeting is being recorded for my Entry Education assessment and will only be used for assessment purposes. Could everyone please confirm you consent to being recorded?
-@sarah Sarah Chen (Finance Lead) | en-AU-NatashaNeural | rate:1.15
-@marcus Marcus Webb (Operations Coordinator) | en-AU-WilliamNeural | rate:1.12
+@sarah Sarah Chen | Finance Lead | voice:Natasha | rate:1.15 | pitch:1.0 | #10b981
+@marcus Marcus Webb | Operations Coordinator | voice:William | rate:1.12 | pitch:1.0 | #8b5cf6
 @consent sarah | Yes, I understand and consent to being recorded for assessment purposes.
 @consent marcus | All good from my end, I consent to being recorded for assessment purposes only.
 @check Confirm recording consent from all participants
@@ -1554,7 +1556,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
   };
 
   let parsed = {
-    meta: { unit: '', title: '', meeting: '', duration: '', human: 'You', disclosure: '' },
+    meta: { unit: '', title: '', meeting: '', duration: '', human: 'You', humanName: 'You', humanRole: '', humanColor: '#0e72ed', disclosure: '' },
     cast: [],
     consents: {},
     checks: [],
@@ -1706,6 +1708,70 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     const words = String(text || '').trim().split(/\s+/).filter(Boolean);
     if (words.length <= maxWords) return words.join(' ');
     return words.slice(-maxWords).join(' ');
+  }
+
+  /* ==================== VOICE FUZZY MATCHER & SAFETY GUARD ==================== */
+  function isValidEdgeVoiceId(v) {
+    if (!v || typeof v !== 'string') return false;
+    const trimmed = v.trim();
+    if (EDGE_VOICE_RE.test(trimmed)) return true;
+    if (bridgeVoices.length && bridgeVoices.some(bv => bv.id && bv.id.toLowerCase() === trimmed.toLowerCase())) {
+      return true;
+    }
+    return false;
+  }
+
+  function resolveEdgeVoice(rawVoice, fallbackIdx = 0) {
+    const fallback = PREFERRED_AU_VOICES[fallbackIdx % PREFERRED_AU_VOICES.length] || 'en-AU-NatashaNeural';
+    const needle = String(rawVoice || '').trim();
+    if (!needle) return fallback;
+
+    const lower = needle.toLowerCase();
+
+    // 1. Exact ID match in bridgeVoices or PREFERRED_AU_VOICES
+    const exactBridge = bridgeVoices.find(v => v.id && v.id.toLowerCase() === lower);
+    if (exactBridge) return exactBridge.id;
+    const exactPref = PREFERRED_AU_VOICES.find(id => id.toLowerCase() === lower);
+    if (exactPref) return exactPref;
+
+    // 2. Valid Edge-TTS ShortName pattern (e.g. en-GB-SoniaNeural)
+    if (EDGE_VOICE_RE.test(needle)) return needle;
+
+    // 3. Fuzzy short-name match (e.g. "Natasha" -> "en-AU-NatashaNeural", "William" -> "en-AU-WilliamNeural")
+    const prefMatch = PREFERRED_AU_VOICES.find(id => id.toLowerCase().includes(lower));
+    if (prefMatch) return prefMatch;
+
+    const auBridgeMatch = bridgeVoices.find(v =>
+      v.id && /^en-AU/i.test(v.id) &&
+      (v.id.toLowerCase().includes(lower) || (v.name || '').toLowerCase().includes(lower))
+    );
+    if (auBridgeMatch) return auBridgeMatch.id;
+
+    const anyBridgeMatch = bridgeVoices.find(v =>
+      v.id && (v.id.toLowerCase().includes(lower) || (v.name || '').toLowerCase().includes(lower))
+    );
+    if (anyBridgeMatch) return anyBridgeMatch.id;
+
+    // 4. Fallback to AU neural voices
+    if (/\b(male|man|guy|william|darren|ken|duncan|neil|tim)\b/i.test(needle)) {
+      return 'en-AU-WilliamNeural';
+    }
+    return fallback;
+  }
+
+  function pitchToEdgeStr(pitchVal) {
+    if (pitchVal == null || pitchVal === '') return '+0Hz';
+    const s = String(pitchVal).trim();
+    if (/^[+-]?\d+(\.\d+)?(Hz|st|%)$/i.test(s)) {
+      return /^[+-]/.test(s) ? s : '+' + s;
+    }
+    const num = parseFloat(s);
+    if (!isNaN(num)) {
+      // Multiplier format like pitch:1.0 -> +0Hz, pitch:1.05 -> +5Hz, pitch:0.95 -> -5Hz
+      const hz = Math.round((num - 1.0) * 100);
+      return (hz >= 0 ? '+' : '') + hz + 'Hz';
+    }
+    return '+0Hz';
   }
 
   /* ==================== NORMALIZE & AUTO-NEXT FUZZY MATCHING ==================== */
@@ -1937,7 +2003,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       const fullTranscript = [sttTurnPriorFinals, sessionFinal, sessionInterim].filter(Boolean).join(' ').trim();
       if (!fullTranscript) return;
 
-      const humanDisplay = (parsed.meta.human || 'You').replace(/\s*\([^)]*\)\s*$/, '').trim() || 'You';
+      const humanDisplay = parsed.meta.humanName || 'You';
       const rolling = rollingTailWords(fullTranscript, 18);
       setLiveCaption(humanDisplay, rolling, 2500);
       checkAutoNextTrigger(fullTranscript);
@@ -1958,7 +2024,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     };
 
     rec.onend = () => {
-      // Preserve finalized words from this session if user is mid-turn
       if (sttSessionFinal) {
         sttTurnPriorFinals = [sttTurnPriorFinals, sttSessionFinal].filter(Boolean).join(' ').trim();
         sttSessionFinal = '';
@@ -2063,7 +2128,17 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
   function parseScript(raw) {
     const proj = activeProject();
     const overrides = (proj && proj.castOverrides) || {};
-    const meta = { unit: '', title: '', meeting: '', duration: '', human: 'You', disclosure: '' };
+    const meta = {
+      unit: '',
+      title: '',
+      meeting: '',
+      duration: '',
+      human: 'You',
+      humanName: 'You',
+      humanRole: '',
+      humanColor: '#0e72ed',
+      disclosure: ''
+    };
     const castMap = new Map();
     const consents = {};
     const checks = [];
@@ -2089,7 +2164,25 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
           else if (key === 'title') meta.title = val;
           else if (key === 'meeting') meta.meeting = val;
           else if (key === 'duration') meta.duration = val;
-          else if (key === 'human') meta.human = val;
+          else if (key === 'human') {
+            // FIX 2: @human pipe parser: Name | Role | #HEX
+            const segs = val.split('|').map(s => s.trim()).filter(Boolean);
+            const rawHumanName = segs[0] || 'You';
+            let hColor = '#0e72ed';
+            let hRole = '';
+            for (const seg of segs.slice(1)) {
+              if (HEX_COLOR_RE.test(seg)) {
+                hColor = seg;
+              } else {
+                hRole = hRole ? (hRole + ' · ' + seg) : seg;
+              }
+            }
+            const parenMatch = !hRole ? rawHumanName.match(/^(.*?)\s*\(([^)]+)\)\s*$/) : null;
+            meta.humanName = parenMatch ? parenMatch[1].trim() : rawHumanName;
+            meta.humanRole = hRole || (parenMatch ? parenMatch[2].trim() : '');
+            meta.humanColor = hColor;
+            meta.human = meta.humanRole ? `${meta.humanName} (${meta.humanRole})` : meta.humanName;
+          }
           else if (key === 'disclosure') meta.disclosure = val;
           else if (key === 'check') checks.push(val);
           else if (key === 'pronounce') {
@@ -2101,32 +2194,59 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
             else consents['*'] = val;
           }
         } else {
-          // Cast member definition: @id Display Name (Role) | voiceId | rate:1.15 | pitch:+0Hz
-          const parts = val.split('|').map(s => s.trim()).filter(Boolean);
-          const display = parts[0] || key;
-          let voice = '';
+          // FIX 1: Strict pipe parser for @B, @C, @D, @E, @sarah, etc.
+          // Format: @B Drew Mullen | Bondi Beach Site Manager | voice:Natasha | rate:1.15 | pitch:1.0 | #059669
+          const segments = val.split('|').map(s => s.trim()).filter(Boolean);
+          const rawName = segments[0] || key;
+          let role = '';
+          let voiceRaw = '';
           let rate = null;
-          let pitch = '+0Hz';
-          for (let i = 1; i < parts.length; i++) {
-            const p = parts[i];
-            if (/^rate:/i.test(p)) rate = parseFloat(p.split(':')[1]);
-            else if (/^pitch:/i.test(p)) pitch = p.split(':')[1].trim();
-            else if (!voice) voice = p;
+          let pitch = 1.0;
+          let parsedColor = '';
+
+          for (const seg of segments.slice(1)) {
+            if (/^voice:/i.test(seg)) {
+              voiceRaw = seg.slice(6).trim();
+            } else if (/^rate:/i.test(seg)) {
+              const r = parseFloat(seg.slice(5).trim());
+              if (!isNaN(r)) rate = r;
+            } else if (/^pitch:/i.test(seg)) {
+              const pRaw = seg.slice(6).trim();
+              const pNum = parseFloat(pRaw);
+              pitch = !isNaN(pNum) && !/(Hz|st|%)$/i.test(pRaw) ? pNum : pRaw;
+            } else if (HEX_COLOR_RE.test(seg)) {
+              parsedColor = seg;
+            } else {
+              // Plain text segment is ALWAYS role, NEVER voice
+              role = role ? (role + ' · ' + seg) : seg;
+            }
           }
+
           const idx = castMap.size;
-          const defaultVoice = voice || PREFERRED_AU_VOICES[idx % PREFERRED_AU_VOICES.length];
-          const isMale = /William|Darren|Ken|Duncan|Kim|Neil|Tim/i.test(defaultVoice);
+          const resolvedScriptVoice = resolveEdgeVoice(voiceRaw, idx);
           const ov = overrides[key] || {};
+          // Guard against stale invalid voice stored in localStorage overrides
+          const effectiveVoice = (ov.voice && isValidEdgeVoiceId(ov.voice))
+            ? resolveEdgeVoice(ov.voice, idx)
+            : resolvedScriptVoice;
+          const isMale = /William|Darren|Ken|Duncan|Kim|Neil|Tim/i.test(effectiveVoice);
+
+          const parenRoleMatch = !role ? rawName.match(/^(.*?)\s*\(([^)]+)\)\s*$/) : null;
+          const cleanName = parenRoleMatch ? parenRoleMatch[1].trim() : rawName;
+          const cleanRole = role || (parenRoleMatch ? parenRoleMatch[2].trim() : '');
+          const fullLabel = cleanRole ? `${cleanName} (${cleanRole})` : cleanName;
+
           castMap.set(key, {
             id: key,
-            name: display.replace(/\s*\([^)]*\)\s*$/, '').trim() || display,
-            fullLabel: display,
-            voice: ov.voice || defaultVoice,
+            name: cleanName,
+            role: cleanRole,
+            fullLabel,
+            voice: effectiveVoice,
             rate: ov.rate != null ? ov.rate : (rate != null && !isNaN(rate) ? rate : (isMale ? 1.12 : 1.15)),
-            pitch: ov.pitch || pitch,
+            pitch: ov.pitch != null ? ov.pitch : pitch,
             consent: ov.consent || '',
             avatarDataUrl: ov.avatarDataUrl || '',
-            color: AVATAR_PALETTE[(idx + 1) % AVATAR_PALETTE.length]
+            color: parsedColor || AVATAR_PALETTE[(idx + 1) % AVATAR_PALETTE.length]
           });
         }
         continue;
@@ -2140,15 +2260,18 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
         const isHuman = spkKey === 'you' || spkKey === 'human' || spkKey === 'me';
         if (!isHuman && !castMap.has(spkKey)) {
           const idx = castMap.size;
-          const defaultVoice = PREFERRED_AU_VOICES[idx % PREFERRED_AU_VOICES.length];
           const ov = overrides[spkKey] || {};
+          const effectiveVoice = (ov.voice && isValidEdgeVoiceId(ov.voice))
+            ? resolveEdgeVoice(ov.voice, idx)
+            : PREFERRED_AU_VOICES[idx % PREFERRED_AU_VOICES.length];
           castMap.set(spkKey, {
             id: spkKey,
             name: tm[1],
+            role: '',
             fullLabel: tm[1],
-            voice: ov.voice || defaultVoice,
+            voice: effectiveVoice,
             rate: ov.rate != null ? ov.rate : 1.15,
-            pitch: ov.pitch || '+0Hz',
+            pitch: ov.pitch != null ? ov.pitch : 1.0,
             consent: ov.consent || '',
             avatarDataUrl: ov.avatarDataUrl || '',
             color: AVATAR_PALETTE[(idx + 1) % AVATAR_PALETTE.length]
@@ -2157,7 +2280,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
         currentTurn = {
           kind: isHuman ? 'human' : 'ai',
           speakerId: isHuman ? 'human' : spkKey,
-          speakerName: isHuman ? (meta.human.replace(/\s*\([^)]*\)\s*$/, '').trim() || 'You') : castMap.get(spkKey).name,
+          speakerName: isHuman ? (meta.humanName || 'You') : castMap.get(spkKey).name,
           text,
           tags: extractTags(text)
         };
@@ -2191,7 +2314,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
 
   function buildStudioTimeline() {
     const list = [];
-    const humanName = (parsed.meta.human || 'You').replace(/\s*\([^)]*\)\s*$/, '').trim() || 'You';
+    const humanName = parsed.meta.humanName || 'You';
     if (parsed.meta.disclosure) {
       list.push({
         kind: 'disclosure',
@@ -2327,7 +2450,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     const proj = activeProject();
 
     if (!parsed.cast.length) {
-      container.innerHTML = '<div style="color:var(--text-dim);padding:12px;">No AI participants detected. Add <code>@sarah Sarah Chen (Role) | en-AU-NatashaNeural</code> in Tab 1.</div>';
+      container.innerHTML = '<div style="color:var(--text-dim);padding:12px;">No AI participants detected. Add <code>@B Drew Mullen | Bondi Beach Site Manager | voice:Natasha | rate:1.15 | pitch:1.0 | #059669</code> in Tab 1.</div>';
       return;
     }
 
@@ -2338,13 +2461,14 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       const avatarHtml = c.avatarDataUrl
         ? `<img src="${c.avatarDataUrl}" alt="" />`
         : escapeHtml(initialsOf(c.name));
+      const pitchLabel = pitchToEdgeStr(c.pitch);
 
       row.innerHTML = `
         <div class="cast-main">
           <div class="avatar-circle" style="background:${c.color};">${avatarHtml}</div>
           <div>
             <div style="font-weight:600;">${escapeHtml(c.fullLabel)}</div>
-            <div style="font-size:11.5px;color:var(--text-dim);">@${escapeHtml(c.id)} · rate ${c.rate.toFixed(2)}x · pitch ${escapeHtml(c.pitch)}</div>
+            <div style="font-size:11.5px;color:var(--text-dim);">@${escapeHtml(c.id)} · rate ${c.rate.toFixed(2)}x · pitch ${escapeHtml(pitchLabel)}</div>
           </div>
           <select class="cast-voice-sel" data-id="${escapeHtml(c.id)}">${voiceOpts}</select>
           <div style="display:flex;gap:6px;">
@@ -2358,8 +2482,8 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
             <input type="range" class="cast-rate-inp" data-id="${escapeHtml(c.id)}" min="0.85" max="1.35" step="0.01" value="${c.rate}" />
           </div>
           <div class="field-col">
-            <label>Pitch (e.g. +0Hz, -2Hz)</label>
-            <input type="text" class="cast-pitch-inp" data-id="${escapeHtml(c.id)}" value="${escapeHtml(c.pitch)}" />
+            <label>Pitch (e.g. 1.0, +0Hz, -2Hz)</label>
+            <input type="text" class="cast-pitch-inp" data-id="${escapeHtml(c.id)}" value="${escapeHtml(String(c.pitch))}" />
           </div>
           <div class="field-col">
             <label>Custom Avatar Image</label>
@@ -2390,7 +2514,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
         e.target.previousElementSibling.textContent = `Speaking Pace (${val.toFixed(2)}x)`;
         updateOverride('rate', val);
       };
-      row.querySelector('.cast-pitch-inp').onchange = (e) => updateOverride('pitch', e.target.value.trim() || '+0Hz');
+      row.querySelector('.cast-pitch-inp').onchange = (e) => updateOverride('pitch', e.target.value.trim() || '1.0');
       row.querySelector('.cast-consent-inp').onchange = (e) => updateOverride('consent', e.target.value.trim());
       row.querySelector('.cast-avatar-inp').onchange = (e) => {
         const file = e.target.files[0];
@@ -2424,7 +2548,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       const vJson = await vRes.json();
       bridgeVoices = Array.isArray(vJson.voices) ? vJson.voices : [];
       txt.textContent = `Connected (${h.engine || 'edge-tts'}) · ${bridgeVoices.length} neural voices ready`;
-      renderCastTab();
+      refreshFromScript();
     } catch {
       bridgeOnline = false;
       dot.className = 'pf-dot warn';
@@ -2493,14 +2617,19 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
   }
 
   async function fetchBridgeTts(text, voice, rate, pitch) {
+    // FIX 3: Voice-ID safety guard before POST /tts
+    const safeVoice = isValidEdgeVoiceId(voice)
+      ? resolveEdgeVoice(voice, 0)
+      : resolveEdgeVoice(voice, 0);
+    const safePitch = pitchToEdgeStr(pitch);
     const clean = sanitizeForTts(text);
-    const cacheKey = `${voice}|${rate}|${pitch}|${clean}`;
+    const cacheKey = `${safeVoice}|${rate}|${safePitch}|${clean}`;
     if (ttsCache.has(cacheKey)) return ttsCache.get(cacheKey);
 
     const res = await fetch(`${BRIDGE_URL}/tts`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: clean, voice, rate: rateToEdgeStr(rate), pitch: pitch || '+0Hz' })
+      body: JSON.stringify({ text: clean, voice: safeVoice, rate: rateToEdgeStr(rate), pitch: safePitch })
     });
     if (!res.ok) throw new Error('TTS HTTP ' + res.status);
     const data = await res.json();
@@ -2901,7 +3030,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
   function renderZoomTiles() {
     const container = $('zoom-tiles');
     const participants = [
-      { id: 'human', name: (parsed.meta.human || 'You').replace(/\s*\([^)]*\)\s*$/, '').trim() || 'You', isHuman: true, color: '#0e72ed', avatarDataUrl: '' },
+      { id: 'human', name: parsed.meta.humanName || 'You', isHuman: true, color: parsed.meta.humanColor || '#0e72ed', avatarDataUrl: '' },
       ...parsed.cast.map(c => ({ id: c.id, name: c.name, isHuman: false, color: c.color, avatarDataUrl: c.avatarDataUrl }))
     ];
     $('z-lbl-part').textContent = `Participants (${participants.length})`;
@@ -3051,7 +3180,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
   function formatTeleprompterHtml(text, isAi) {
     const clean = stripInlineTags(text);
     if (!isAi) {
-      // Highlight (acting cues) in muted italics for YOU: turns
       return escapeHtml(clean).replace(/\(([^)]+)\)/g, '<span class="tp-cue">($1)</span>');
     }
     const words = sanitizeCaptionText(clean).split(/\s+/).filter(Boolean);
@@ -3116,7 +3244,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       aiEndedAtMs = performance.now();
       scheduleCaptionHide(2500);
 
-      // Auto-chain to next AI / Consent turn
       const nextItem = studioTimeline[currentTurnIdx + 1];
       const shouldChain = nextItem && (
         (item.kind === 'consent' && nextItem.kind === 'consent') ||
@@ -3130,7 +3257,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
           if (myToken === playbackToken) nextTurn();
         }, delay);
       } else if (nextItem && (nextItem.kind === 'human' || nextItem.kind === 'disclosure')) {
-        // Advance teleprompter cue automatically after Consent Roll-Call finishes? Keep manual or auto-highlight human
         if (item.kind === 'consent' && nextItem.kind === 'human') {
           autoChainTimer = setTimeout(() => {
             autoChainTimer = null;
@@ -3187,7 +3313,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
             setLiveCaption(member.name, rolling, 0);
           }
 
-          // Teleprompter highlight
           if (tpWordEls.length && revealedCount > 0) {
             const curIdx = Math.min(tpWordEls.length - 1, revealedCount - 1);
             for (let i = 0; i < tpWordEls.length; i++) {
@@ -3205,7 +3330,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
         toast('Bridge TTS error: ' + err.message, 'err');
       }
     } else if ('speechSynthesis' in window) {
-      // Fallback streaming word-by-word via onboundary
       const clean = sanitizeForTts(item.text);
       const u = new SpeechSynthesisUtterance(clean);
       u.lang = 'en-AU';
@@ -3294,7 +3418,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     const H = directCanvas.height;
     const s = W / 1280;
 
-    // Background
     ctx.fillStyle = '#141416';
     ctx.fillRect(0, 0, W, H);
 
@@ -3316,14 +3439,13 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       ctx.fillText('Recording', W - 88 * s, topH / 2);
     }
 
-    // Main content bounds
     const botH = Math.round(58 * s);
     const pad = Math.round(10 * s);
     const areaX = pad, areaY = topH + pad;
     const areaW = W - pad * 2, areaH = H - topH - botH - pad * 2;
 
     const participants = [
-      { id: 'human', name: (parsed.meta.human || 'You').replace(/\s*\([^)]*\)\s*$/, '').trim() || 'You', isHuman: true, color: '#0e72ed', avatarDataUrl: '' },
+      { id: 'human', name: parsed.meta.humanName || 'You', isHuman: true, color: parsed.meta.humanColor || '#0e72ed', avatarDataUrl: '' },
       ...parsed.cast.map(c => ({ id: c.id, name: c.name, isHuman: false, color: c.color, avatarDataUrl: c.avatarDataUrl }))
     ];
 
@@ -3354,7 +3476,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       tilesW = stripW;
     }
 
-    // Draw participant tiles
     const n = participants.length;
     const cols = sharing ? 1 : (n <= 1 ? 1 : (n <= 4 ? 2 : 3));
     const rows = Math.ceil(n / cols);
@@ -3405,7 +3526,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
         }
       }
 
-      // Name pill
       ctx.font = `500 ${13 * s}px sans-serif`;
       const tw = ctx.measureText(p.name).width;
       ctx.fillStyle = 'rgba(15,15,18,0.75)';
@@ -3460,7 +3580,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       ctx.fillText(lbl, startX + i * stepX, H - botH / 2 + 6 * s);
     });
 
-    // Leave button
     ctx.fillStyle = '#dc2626';
     ctx.beginPath(); ctx.roundRect(W - 88 * s, H - botH / 2 - 14 * s, 68 * s, 28 * s, 6 * s); ctx.fill();
     ctx.fillStyle = '#ffffff';
@@ -3502,7 +3621,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
 
     let videoStream = null;
     if (mode === 'tab' || mode === 'screen') {
-      // CRITICAL: call getDisplayMedia as VERY FIRST await to preserve transient user activation
       try {
         const opts = mode === 'tab'
           ? { video: { frameRate: 30 }, audio: !bridgeOnline, selfBrowserSurface: 'include', preferCurrentTab: true }
@@ -3677,7 +3795,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     $('z-chat-badge').classList.add('hidden');
     $('zoom-meeting-title').textContent = parsed.meta.title || parsed.meta.meeting || 'Zoom Meeting';
 
-    // Checklist popover
     checkedCriteria.clear();
     const clEl = $('checklist-items');
     clEl.innerHTML = '';
@@ -3693,7 +3810,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     });
     $('btn-checklist-pop').textContent = `Checklist (0/${parsed.checks.length})`;
 
-    // Backchannel speakers
     const bcSel = $('bc-speaker-select');
     bcSel.innerHTML = parsed.cast.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
 
@@ -3746,20 +3862,17 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
   }
 
   function bindEvents() {
-    // Auto-blur buttons in #director-panel so Spacebar never re-triggers a focused button
     $('director-panel').addEventListener('click', (e) => {
       const btn = e.target.closest('button');
       if (btn) btn.blur();
     });
 
-    // Close popovers on outside click
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.popover-anchor')) {
         document.querySelectorAll('.popover-menu').forEach(m => m.classList.add('hidden'));
       }
     });
 
-    // Lobby tabs
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -3770,7 +3883,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       };
     });
 
-    // Project switcher
     $('project-select').onchange = (e) => {
       library.activeId = e.target.value;
       $('script-textarea').value = activeProject().script;
@@ -3779,7 +3891,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     };
     $('btn-new-proj').onclick = () => {
       const id = 'proj_' + Date.now();
-      library.projects.push({ id, script: '@unit NEW101\n@title New Roleplay\n@duration 5m\n@human You\n@sarah Sarah | en-AU-NatashaNeural\n\nYOU: Hello everyone.\n\nSARAH: Hi, ready to begin.', castOverrides: {}, updatedAt: Date.now() });
+      library.projects.push({ id, script: '@unit NEW101\n@title New Roleplay\n@duration 5m\n@human You | Manager | #0E71EB\n@B Sarah | Finance Lead | voice:Natasha | rate:1.15 | pitch:1.0 | #10b981\n\nYOU: Hello everyone.\n\nB: Hi, ready to begin.', castOverrides: {}, updatedAt: Date.now() });
       library.activeId = id;
       $('script-textarea').value = activeProject().script;
       saveLibrary();
@@ -3802,7 +3914,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       refreshFromScript();
     };
 
-    // Script editing
     $('script-textarea').oninput = (e) => {
       activeProject().script = e.target.value;
       activeProject().updatedAt = Date.now();
@@ -3823,7 +3934,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     };
 
     $('btn-copy-prompt').onclick = () => {
-      const promptText = `Write a realistic Australian workplace Zoom roleplay script using this exact @ format:\n@unit [CODE]\n@title [MEETING TITLE]\n@duration [e.g. 5-8m]\n@human [Your Name (Role)]\n@disclosure [Turn 0 recording consent statement]\n@alex Alex (Role) | en-AU-WilliamNeural | rate:1.12\n@consent alex | [Short consent confirmation]\n@check [Assessment criterion]\n@pronounce [Acronym => Spoken Form]\n\nYOU: (acting cue) Dialogue... [SLIDE 1]\nALEX: Response... [REACT 👍]`;
+      const promptText = `Write a realistic Australian workplace Zoom roleplay script using this exact @ format:\n@unit [CODE]\n@title [MEETING TITLE]\n@duration [e.g. 5-8m]\n@human [Your Name] | [Your Role] | #0E71EB\n@disclosure [Turn 0 recording consent statement]\n@B [Name] | [Role] | voice:Natasha | rate:1.15 | pitch:1.0 | #059669\n@consent B | [Short consent confirmation]\n@check [Assessment criterion]\n@pronounce [Acronym => Spoken Form]\n\nYOU: (acting cue) Dialogue... [SLIDE 1]\nB: Response... [REACT 👍]`;
       navigator.clipboard.writeText(promptText).then(() => toast('Script format prompt copied!', 'ok'));
     };
 
@@ -3837,7 +3948,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     $('btn-load-sample-inline').onclick = loadSampleAction;
     $('menu-load-sample').onclick = () => { $('export-menu').classList.add('hidden'); loadSampleAction(); };
 
-    // Export menu
     $('btn-export-menu').onclick = (e) => { e.stopPropagation(); $('export-menu').classList.toggle('hidden'); };
     $('menu-export-json').onclick = () => {
       $('export-menu').classList.add('hidden');
@@ -3868,7 +3978,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       downloadTextFile(`${parsed.meta.unit || 'Meeting'}_Minutes.md`, buildCleanMinutes(), 'text/markdown');
     };
 
-    // Bridge & Media setup
     $('btn-refresh-bridge').onclick = checkBridge;
     $('btn-init-media').onclick = async () => { await ensureSharedCam(true); await ensureSharedMic(true); await populateDevices(); };
     $('select-cam').onchange = (e) => { settings.selectedCamId = e.target.value; saveSettings(); ensureSharedCam(true); };
@@ -3877,7 +3986,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     $('btn-lobby-mix-check').onclick = runMixBalanceCheck;
     $('btn-studio-mix-check').onclick = runMixBalanceCheck;
 
-    // Deck drag-and-drop
     const dz = $('deck-drop-zone');
     dz.onclick = () => $('deck-file-input').click();
     dz.ondragover = (e) => { e.preventDefault(); dz.classList.add('dragover'); };
@@ -3886,12 +3994,10 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     $('deck-file-input').onchange = (e) => { handleDeckFiles(e.target.files); e.target.value = ''; };
     $('btn-clear-deck').onclick = () => { deckSlides = []; renderDeckGrid(); };
 
-    // Enter / Exit Studio
     $('btn-enter-studio').onclick = enterStudio;
     $('btn-back-lobby').onclick = exitStudio;
     $('z-btn-leave').onclick = exitStudio;
 
-    // Director panel controls
     $('btn-tp-size-mode').onclick = () => {
       settings.tpMode = settings.tpMode === 'full' ? 'focus' : 'full';
       saveSettings(); syncSettingsToUi();
@@ -3937,7 +4043,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     };
     $('btn-reset-studio').onclick = () => { activateTurn(0); showSlide(-1); };
 
-    // Mixer inputs
     $('mix-mic-vol').oninput = (e) => { settings.micVolume = parseInt(e.target.value, 10) / 100; $('lbl-mic-vol').textContent = e.target.value + '%'; saveSettings(); applyMixerParams(); };
     $('mix-ai-vol').oninput = (e) => { settings.aiVolume = parseInt(e.target.value, 10) / 100; $('lbl-ai-vol').textContent = e.target.value + '%'; saveSettings(); applyMixerParams(); };
     $('mix-mic-boost').onchange = (e) => { settings.micVoiceBoost = e.target.checked; saveSettings(); applyMixerParams(); };
@@ -3947,7 +4052,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     $('mix-auto-mute-ai').onchange = (e) => { settings.autoMuteAi = e.target.checked; saveSettings(); renderZoomTiles(); };
     $('mix-handover').oninput = (e) => { settings.handoverBeatMs = parseInt(e.target.value, 10); $('lbl-handover').textContent = e.target.value + 'ms'; saveSettings(); };
 
-    // Capture & Recording
     $('select-capture-mode').onchange = (e) => { settings.captureMode = e.target.value; saveSettings(); };
     $('btn-record').onclick = startRecording;
     $('btn-stop-rec').onclick = stopRecording;
@@ -3966,7 +4070,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       }
     };
 
-    // Teleprompter nav
     $('btn-prev-turn').onclick = prevTurn;
     $('btn-next-turn').onclick = nextTurn;
     $('btn-replay-turn').onclick = () => activateTurn(currentTurnIdx);
@@ -3978,7 +4081,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       toast(`Marker added at ${fmtTime(sec)}`, 'ok');
     };
 
-    // Zoom stage toolbar
     $('btn-zoom-view').onclick = () => {
       viewMode = viewMode === 'gallery' ? 'speaker' : 'gallery';
       $('btn-zoom-view').textContent = viewMode === 'gallery' ? 'Gallery View' : 'Speaker View';
@@ -4007,7 +4109,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       const txt = inp.value.trim();
       if (!txt) return;
       inp.value = '';
-      addZoomChat((parsed.meta.human || 'You').replace(/\s*\([^)]*\)\s*$/, ''), txt);
+      addZoomChat(parsed.meta.humanName || 'You', txt);
     };
     $('zoom-chat-input').onkeydown = (e) => { if (e.key === 'Enter') $('btn-send-chat').click(); };
 
@@ -4027,7 +4129,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       updateCcButtonUi();
     };
 
-    // Replay Modal
     const closeReplay = () => { $('replay-video').pause(); $('replay-modal').classList.add('hidden'); };
     $('btn-close-replay').onclick = closeReplay;
     $('btn-replay-discard').onclick = closeReplay;
@@ -4041,7 +4142,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     $('btn-replay-copy-min').onclick = () => navigator.clipboard.writeText(buildCleanMinutes()).then(() => toast('Clean Meeting Minutes copied', 'ok'));
     $('btn-replay-dl-min').onclick = () => downloadTextFile(`${parsed.meta.unit || 'Meeting'}_Minutes.md`, buildCleanMinutes(), 'text/markdown');
 
-    // Global Keyboard Shortcuts in Studio (Spacebar override, Shift+S stop, M marker)
     document.addEventListener('keydown', (e) => {
       if (!inStudio) return;
       const tag = (e.target && e.target.tagName) || '';
@@ -4070,7 +4170,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       }
     });
 
-    // Accidental-close protection while recording
     window.addEventListener('beforeunload', (e) => {
       if (isRecording) {
         e.preventDefault();
