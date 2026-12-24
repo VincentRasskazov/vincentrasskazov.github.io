@@ -1248,6 +1248,7 @@
 
         <button id="btn-toggle-autochain" class="sm active-toggle" title="Auto-advance between consecutive AI turns">Auto-Chain</button>
         <button id="btn-toggle-autonext" class="sm active-toggle" title="Hands-Free Auto-Next on last spoken words">Auto-Next</button>
+        <span id="dir-stt-pill" class="pill-badge" title="Live Speech-to-Text status">STT: Idle</span>
         <button id="btn-toggle-rehearse" class="sm" title="Rehearse mode (no recording)">Rehearse</button>
         <button id="btn-reset-studio" class="sm" title="Reset to Turn 0">Reset</button>
       </div>
@@ -1321,7 +1322,7 @@
         <div class="tp-meta-row">
           <span id="tp-turn-idx">Turn 0 / 0</span>
           <span id="tp-speaker-pill" class="speaker-pill you">YOU</span>
-          <span id="tp-stt-badge" class="pill-badge" style="font-size:10.5px;">STT Idle</span>
+          <span id="tp-stt-badge" class="pill-badge" style="font-size:10.5px;">STT: Idle</span>
           <span id="tp-tag-hint" style="font-family:var(--mono);color:#93c5fd;"></span>
         </div>
         <div id="tp-script-line">Ready to begin. Press Space to advance.</div>
@@ -1580,6 +1581,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
   let studioMicSource = null;
   let micHp = null, micDeMud = null, micClarity = null, micAir = null, micComp = null, micMakeup = null, micGain = null, micLimiter = null;
   let micAnalyser = null;
+  let micSttDest = null;
   let aiHp = null, aiPeak = null, aiLp = null, aiComp = null, aiGain = null, aiAnalyser = null;
   let recordAudioDest = null;
   let studioVuRaf = 0;
@@ -1590,7 +1592,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
 
   // Studio playback state
   let inStudio = false;
-  let studioTimeline = []; // flattened turns including Turn 0 Disclosure + Consent Roll-Call + script turns
+  let studioTimeline = [];
   let currentTurnIdx = 0;
   let playbackToken = 0;
   let activeSource = null;
@@ -1601,7 +1603,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
   let autoNextTimer = null;
   let captionHideTimer = null;
   let rehearseMode = false;
-  let viewMode = 'gallery'; // 'gallery' | 'speaker'
+  let viewMode = 'gallery';
   let activeSpeakerId = 'human';
   let userMuted = false;
   let userVideoOff = false;
@@ -1616,12 +1618,14 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
   let captionText = '';
   let captionVisible = false;
 
-  // SpeechRecognition (Edge-native) state
+  // SpeechRecognition (Edge-native + Local On-Device) state
   let recognition = null;
   let sttWanted = false;
   let sttRestartTimer = null;
   let sttErrorShown = false;
-  let aiSpeakingActive = false;
+  let sttLocalInstallAttempted = false;
+  let sttUseLocal = false;
+  let isAiSpeaking = false;
   let aiEndedAtMs = 0;
   let sttResultBaseIdx = 0;
   let sttLastResultCount = 0;
@@ -1728,16 +1732,13 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
 
     const lower = needle.toLowerCase();
 
-    // 1. Exact ID match in bridgeVoices or PREFERRED_AU_VOICES
     const exactBridge = bridgeVoices.find(v => v.id && v.id.toLowerCase() === lower);
     if (exactBridge) return exactBridge.id;
     const exactPref = PREFERRED_AU_VOICES.find(id => id.toLowerCase() === lower);
     if (exactPref) return exactPref;
 
-    // 2. Valid Edge-TTS ShortName pattern (e.g. en-GB-SoniaNeural)
     if (EDGE_VOICE_RE.test(needle)) return needle;
 
-    // 3. Fuzzy short-name match (e.g. "Natasha" -> "en-AU-NatashaNeural", "William" -> "en-AU-WilliamNeural")
     const prefMatch = PREFERRED_AU_VOICES.find(id => id.toLowerCase().includes(lower));
     if (prefMatch) return prefMatch;
 
@@ -1752,7 +1753,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     );
     if (anyBridgeMatch) return anyBridgeMatch.id;
 
-    // 4. Fallback to AU neural voices
     if (/\b(male|man|guy|william|darren|ken|duncan|neil|tim)\b/i.test(needle)) {
       return 'en-AU-WilliamNeural';
     }
@@ -1767,7 +1767,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     }
     const num = parseFloat(s);
     if (!isNaN(num)) {
-      // Multiplier format like pitch:1.0 -> +0Hz, pitch:1.05 -> +5Hz, pitch:0.95 -> -5Hz
       const hz = Math.round((num - 1.0) * 100);
       return (hz >= 0 ? '+' : '') + hz + 'Hz';
     }
@@ -1831,7 +1830,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
 
     const tailWindow = spokenWords.slice(-6);
 
-    // Condition A: last 2 words of endTail appear in order in tailWindow
     const lastTwo = endTail.slice(-2);
     let orderedHit = false;
     for (let i = 0; i < tailWindow.length; i++) {
@@ -1846,7 +1844,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       }
     }
 
-    // Condition B: at least 2 of the last 3 words of endTail match words in tailWindow
     let countHit = false;
     if (!orderedHit && endTail.length >= 3) {
       let matches = 0;
@@ -1865,7 +1862,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
 
     if (orderedHit || countHit) {
       turnAutoNextFired = true;
-      updateSttBadge('Auto-Next...');
+      updateSttBadge('STT: Auto-Next...', 'ok');
       if (autoNextTimer) clearTimeout(autoNextTimer);
       autoNextTimer = setTimeout(() => {
         autoNextTimer = null;
@@ -1923,12 +1920,25 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     renderCaptionOverlay();
   }
 
-  /* ==================== EDGE-NATIVE SPEECH RECOGNITION ==================== */
+  /* ==================== EDGE-NATIVE & ON-DEVICE SPEECH RECOGNITION ==================== */
   function updateSttBadge(label, cls = '') {
-    const b = $('tp-stt-badge');
-    if (!b) return;
-    b.textContent = label;
-    b.className = 'pill-badge' + (cls ? ' ' + cls : '');
+    const clsName = 'pill-badge' + (cls ? ' ' + cls : '');
+    const dirPill = $('dir-stt-pill');
+    if (dirPill) {
+      dirPill.textContent = label;
+      dirPill.className = clsName;
+    }
+    const tpPill = $('tp-stt-badge');
+    if (tpPill) {
+      tpPill.textContent = label;
+      tpPill.className = clsName;
+    }
+  }
+
+  function syncSttListeningPill() {
+    if (!sttWanted || !inStudio) return;
+    if (isAiSpeaking) updateSttBadge('STT: Paused (AI)', '');
+    else updateSttBadge('STT: Listening', 'ok');
   }
 
   function resetUserSttBuffer() {
@@ -1939,14 +1949,37 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
   }
 
-  function startStudioStt() {
+  async function detectLocalSttSupport(SR) {
+    if (typeof SR.available !== 'function') return false;
+    try {
+      const opts = { langs: ['en-US'], processLocally: true };
+      let status = await SR.available(opts);
+      console.log('[STT] SpeechRecognition.available(en-US, local):', status);
+      if ((status === 'downloadable' || status === 'after-download') && !sttLocalInstallAttempted && typeof SR.install === 'function') {
+        sttLocalInstallAttempted = true;
+        console.log('[STT] Installing on-device en-US speech pack...');
+        const installed = await SR.install(opts);
+        console.log('[STT] SpeechRecognition.install result:', installed);
+        status = await SR.available(opts);
+      }
+      return status === 'available' || status === 'readily';
+    } catch (e) {
+      console.warn('[STT] Local availability check failed:', e);
+      return false;
+    }
+  }
+
+  async function startStudioStt() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
-      updateSttBadge('STT Unavailable', 'warn');
+      console.warn('[STT] SpeechRecognition API unavailable in this browser');
+      updateSttBadge('STT: unavailable', 'warn');
       return;
     }
     sttWanted = true;
     sttErrorShown = false;
+    sttUseLocal = await detectLocalSttSupport(SR);
+    if (!sttWanted || !inStudio) return;
     launchRecognitionInstance(SR);
   }
 
@@ -1955,29 +1988,35 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     if (sttRestartTimer) { clearTimeout(sttRestartTimer); sttRestartTimer = null; }
 
     if (recognition) {
-      try { recognition.onend = null; recognition.onerror = null; recognition.onresult = null; recognition.stop(); } catch {}
+      try { recognition.onstart = null; recognition.onend = null; recognition.onerror = null; recognition.onresult = null; recognition.stop(); } catch {}
       recognition = null;
     }
 
     const rec = new SR();
-    rec.lang = 'en-AU';
+    rec.lang = 'en-US';
     rec.continuous = true;
     rec.interimResults = true;
+    if (sttUseLocal) {
+      rec.processLocally = true;
+    } else if ('processLocally' in rec) {
+      rec.processLocally = false;
+    }
     recognition = rec;
 
     rec.onstart = () => {
+      console.log('[STT] onstart', { lang: rec.lang, processLocally: Boolean(rec.processLocally) });
       sttResultBaseIdx = 0;
       sttLastResultCount = 0;
       sttSessionFinal = '';
-      updateSttBadge('Live STT', 'ok');
+      syncSttListeningPill();
     };
 
     rec.onresult = (e) => {
       sttLastResultCount = e.results.length;
       if (sttResultBaseIdx > e.results.length) sttResultBaseIdx = 0;
 
-      // Speaker-bleed guard: ignore while AI or Consent Roll-Call is speaking (+ 350ms tail)
-      if (aiSpeakingActive || (performance.now() - aiEndedAtMs < 350)) {
+      // Speaker-bleed guard: only suppress while AI is actively speaking (or brief 350ms natural tail)
+      if (isAiSpeaking || (aiEndedAtMs > 0 && (performance.now() - aiEndedAtMs < 350))) {
         sttResultBaseIdx = e.results.length;
         sttSessionFinal = '';
         return;
@@ -2010,12 +2049,13 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     };
 
     rec.onerror = (err) => {
-      const code = err && err.error ? err.error : 'unknown';
+      const code = (err && err.error) ? err.error : 'unknown';
+      console.warn('[STT] onerror:', code, err);
       if (code === 'no-speech' || code === 'aborted') return;
-      if (code === 'network' || code === 'not-allowed' || code === 'service-not-allowed') {
+      updateSttBadge(`STT: ${code}`, 'warn');
+      if (code === 'network' || code === 'not-allowed' || code === 'service-not-allowed' || code === 'language-not-supported') {
         sttWanted = false;
         if (sttRestartTimer) { clearTimeout(sttRestartTimer); sttRestartTimer = null; }
-        updateSttBadge('STT Off (' + code + ')', 'err');
         if (!sttErrorShown) {
           sttErrorShown = true;
           toast(`Live STT error: ${code} — Spacebar still works`, 'warn');
@@ -2024,6 +2064,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     };
 
     rec.onend = () => {
+      console.log('[STT] onend', { sttWanted, inStudio });
       if (sttSessionFinal) {
         sttTurnPriorFinals = [sttTurnPriorFinals, sttSessionFinal].filter(Boolean).join(' ').trim();
         sttSessionFinal = '';
@@ -2034,16 +2075,30 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
           if (sttWanted && inStudio) launchRecognitionInstance(SR);
         }, 250);
       } else {
-        updateSttBadge('STT Idle');
+        const curText = ($('dir-stt-pill') && $('dir-stt-pill').textContent) || '';
+        if (!curText.startsWith('STT: ') || curText === 'STT: Listening' || curText === 'STT: Paused (AI)') {
+          updateSttBadge('STT: Idle');
+        }
       }
     };
 
-    const micTrack = sharedMicStream?.getAudioTracks?.()[0];
     try {
-      if (micTrack && micTrack.readyState === 'live') rec.start(micTrack);
-      else rec.start();
-    } catch {
-      try { rec.start(); } catch {}
+      if (sttUseLocal) {
+        const sttTrack = micSttDest && micSttDest.stream ? micSttDest.stream.getAudioTracks()[0] : null;
+        if (sttTrack && sttTrack.readyState === 'live') {
+          rec.start(sttTrack);
+        } else {
+          rec.start();
+        }
+      } else {
+        // Cloud recognition in Edge: plain start() with NO track argument
+        rec.start();
+      }
+    } catch (e) {
+      console.warn('[STT] start() exception:', e && e.name, e && e.message);
+      if (!e || e.name !== 'InvalidStateError') {
+        updateSttBadge(`STT: ${(e && e.name) || 'error'}`, 'warn');
+      }
     }
   }
 
@@ -2051,10 +2106,10 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     sttWanted = false;
     if (sttRestartTimer) { clearTimeout(sttRestartTimer); sttRestartTimer = null; }
     if (recognition) {
-      try { recognition.onend = null; recognition.onerror = null; recognition.onresult = null; recognition.stop(); } catch {}
+      try { recognition.onstart = null; recognition.onend = null; recognition.onerror = null; recognition.onresult = null; recognition.stop(); } catch {}
       recognition = null;
     }
-    updateSttBadge('STT Idle');
+    updateSttBadge('STT: Idle');
   }
 
   /* ==================== PERSISTENCE & LIBRARY ==================== */
@@ -2165,7 +2220,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
           else if (key === 'meeting') meta.meeting = val;
           else if (key === 'duration') meta.duration = val;
           else if (key === 'human') {
-            // FIX 2: @human pipe parser: Name | Role | #HEX
             const segs = val.split('|').map(s => s.trim()).filter(Boolean);
             const rawHumanName = segs[0] || 'You';
             let hColor = '#0e72ed';
@@ -2194,8 +2248,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
             else consents['*'] = val;
           }
         } else {
-          // FIX 1: Strict pipe parser for @B, @C, @D, @E, @sarah, etc.
-          // Format: @B Drew Mullen | Bondi Beach Site Manager | voice:Natasha | rate:1.15 | pitch:1.0 | #059669
           const segments = val.split('|').map(s => s.trim()).filter(Boolean);
           const rawName = segments[0] || key;
           let role = '';
@@ -2217,7 +2269,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
             } else if (HEX_COLOR_RE.test(seg)) {
               parsedColor = seg;
             } else {
-              // Plain text segment is ALWAYS role, NEVER voice
               role = role ? (role + ' · ' + seg) : seg;
             }
           }
@@ -2225,7 +2276,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
           const idx = castMap.size;
           const resolvedScriptVoice = resolveEdgeVoice(voiceRaw, idx);
           const ov = overrides[key] || {};
-          // Guard against stale invalid voice stored in localStorage overrides
           const effectiveVoice = (ov.voice && isValidEdgeVoiceId(ov.voice))
             ? resolveEdgeVoice(ov.voice, idx)
             : resolvedScriptVoice;
@@ -2252,7 +2302,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
         continue;
       }
 
-      // Dialogue turn: SPEAKER: text
       const tm = line.match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
       if (tm) {
         const spkKey = tm[1].toLowerCase();
@@ -2364,7 +2413,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     if (!proj) return;
     parsed = parseScript(proj.script);
 
-    // Metadata drawer
     $('meta-unit').value = parsed.meta.unit || '';
     $('meta-title').value = parsed.meta.title || parsed.meta.meeting || '';
     $('meta-duration').value = parsed.meta.duration || '';
@@ -2373,7 +2421,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       ? parsed.pronounces.map(x => `${x.from} → ${x.to}`).join('  ·  ')
       : 'None';
 
-    // Duration gauge
     const estSec = estimateDurationSec(parsed);
     const estM = Math.floor(estSec / 60);
     const estS = estSec % 60;
@@ -2393,10 +2440,8 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       targetPill.classList.add('hidden');
     }
 
-    // Preflight Disc dot
     $('pf-disc').className = 'pf-dot ' + (parsed.meta.disclosure ? 'ok' : 'warn');
 
-    // Preview list
     const timeline = buildStudioTimeline();
     $('parsed-count-badge').textContent = `${parsed.turns.length} turns · ${parsed.checks.length} checks`;
     const listEl = $('script-preview-list');
@@ -2617,7 +2662,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
   }
 
   async function fetchBridgeTts(text, voice, rate, pitch) {
-    // FIX 3: Voice-ID safety guard before POST /tts
     const safeVoice = isValidEdgeVoiceId(voice)
       ? resolveEdgeVoice(voice, 0)
       : resolveEdgeVoice(voice, 0);
@@ -2786,6 +2830,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     if (studioAudioCtx) return;
     studioAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
     recordAudioDest = studioAudioCtx.createMediaStreamDestination();
+    micSttDest = studioAudioCtx.createMediaStreamDestination();
 
     // 8-Stage Mic Clarity DSP Chain (NEVER routed to studioAudioCtx.destination)
     micHp = studioAudioCtx.createBiquadFilter();
@@ -2826,6 +2871,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     micGain.connect(micLimiter);
     micLimiter.connect(micAnalyser);
     micAnalyser.connect(recordAudioDest);
+    micAnalyser.connect(micSttDest);
 
     // AI Zoom Call EQ Chain -> BOTH speakers (destination) and recordAudioDest
     aiHp = studioAudioCtx.createBiquadFilter();
@@ -3168,13 +3214,12 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     if (pauseTimer) { clearTimeout(pauseTimer); pauseTimer = null; }
     if (unmuteTimer) { clearTimeout(unmuteTimer); unmuteTimer = null; }
     if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
-    if (aiSpeakingActive) {
-      aiSpeakingActive = false;
-      aiEndedAtMs = performance.now();
-    }
+    isAiSpeaking = false;
+    aiEndedAtMs = 0;
     if ('speechSynthesis' in window) {
       try { speechSynthesis.cancel(); } catch {}
     }
+    syncSttListeningPill();
   }
 
   function formatTeleprompterHtml(text, isAi) {
@@ -3232,16 +3277,22 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
 
   async function playAiTurn(item, myToken) {
     const member = parsed.cast.find(c => c.id === item.speakerId);
-    if (!member) return;
+    if (!member) {
+      isAiSpeaking = false;
+      syncSttListeningPill();
+      return;
+    }
 
     setActiveSpeaker(member.id);
-    aiSpeakingActive = true;
+    isAiSpeaking = true;
+    syncSttListeningPill();
     clearLiveCaption();
 
     const speakFinished = () => {
-      if (myToken !== playbackToken) return;
-      aiSpeakingActive = false;
+      isAiSpeaking = false;
       aiEndedAtMs = performance.now();
+      syncSttListeningPill();
+      if (myToken !== playbackToken) return;
       scheduleCaptionHide(2500);
 
       const nextItem = studioTimeline[currentTurnIdx + 1];
@@ -3271,7 +3322,11 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
         ensureStudioAudioGraph();
         if (studioAudioCtx.state === 'suspended') await studioAudioCtx.resume();
         const entry = await fetchBridgeTts(item.text, member.voice, member.rate, member.pitch);
-        if (myToken !== playbackToken) return;
+        if (myToken !== playbackToken) {
+          isAiSpeaking = false;
+          syncSttListeningPill();
+          return;
+        }
 
         const src = studioAudioCtx.createBufferSource();
         src.buffer = entry.buffer;
@@ -3283,6 +3338,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
         const tpWordEls = Array.from(document.querySelectorAll('#tp-script-line .tp-word'));
 
         src.onended = () => {
+          isAiSpeaking = false;
           if (activeSource === src) activeSource = null;
           if (playbackRaf) { cancelAnimationFrame(playbackRaf); playbackRaf = 0; }
           tpWordEls.forEach(el => { el.classList.remove('current'); el.classList.add('spoken'); });
@@ -3291,7 +3347,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
 
         src.start(startTime);
 
-        // Word-by-word YouTube-style streaming captions + teleprompter sync via exact boundaries
         const loop = () => {
           if (myToken !== playbackToken || !activeSource) return;
           const elapsed = studioAudioCtx.currentTime - startTime;
@@ -3325,8 +3380,9 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
         };
         playbackRaf = requestAnimationFrame(loop);
       } catch (err) {
-        aiSpeakingActive = false;
-        aiEndedAtMs = performance.now();
+        isAiSpeaking = false;
+        aiEndedAtMs = 0;
+        syncSttListeningPill();
         toast('Bridge TTS error: ' + err.message, 'err');
       }
     } else if ('speechSynthesis' in window) {
@@ -3342,6 +3398,9 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       u.onend = speakFinished;
       u.onerror = speakFinished;
       speechSynthesis.speak(u);
+    } else {
+      isAiSpeaking = false;
+      syncSttListeningPill();
     }
   }
 
@@ -3351,20 +3410,26 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     renderTeleprompter(currentTurnIdx);
 
     const item = studioTimeline[currentTurnIdx];
-    if (!item) return;
+    if (!item) {
+      isAiSpeaking = false;
+      aiEndedAtMs = 0;
+      syncSttListeningPill();
+      return;
+    }
 
     executeInlineTags(item);
 
     if (item.kind === 'human' || item.kind === 'disclosure') {
+      isAiSpeaking = false;
+      aiEndedAtMs = 0;
       setActiveSpeaker('human');
       resetUserSttBuffer();
-      if (sttWanted) updateSttBadge('Live STT', 'ok');
+      syncSttListeningPill();
     } else {
       const myToken = playbackToken;
       playAiTurn(item, myToken);
     }
 
-    // Pre-fetch next AI turn silently
     const nextAi = studioTimeline[currentTurnIdx + 1];
     if (bridgeOnline && nextAi && (nextAi.kind === 'ai' || nextAi.kind === 'consent')) {
       const m = parsed.cast.find(c => c.id === nextAi.speakerId);
@@ -3421,7 +3486,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     ctx.fillStyle = '#141416';
     ctx.fillRect(0, 0, W, H);
 
-    // Top bar
     const topH = Math.round(38 * s);
     ctx.fillStyle = '#111114';
     ctx.fillRect(0, 0, W, topH);
@@ -3542,7 +3606,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       }
     });
 
-    // Live Captions Overlay on Direct Canvas (2-line wrapped)
     if (settings.captionsEnabled && captionVisible && captionText) {
       const fullLine = (captionSpeaker ? captionSpeaker + ': ' : '') + captionText;
       ctx.font = `500 ${17 * s}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
@@ -3563,7 +3626,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       });
     }
 
-    // Bottom Zoom Toolbar
     ctx.fillStyle = '#141416';
     ctx.fillRect(0, H - botH, W, botH);
     ctx.strokeStyle = '#232328';
@@ -3824,7 +3886,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     renderZoomTiles();
     updateCcButtonUi();
     activateTurn(0);
-    startStudioStt();
+    await startStudioStt();
   }
 
   function exitStudio() {
