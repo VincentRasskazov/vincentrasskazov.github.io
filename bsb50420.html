@@ -571,6 +571,8 @@
     font-size: 0.9em;
   }
   .tp-word { transition: color 0.06s, background 0.06s; border-radius: 3px; padding: 0 1px; }
+  .tp-human-word { cursor: pointer; }
+  .tp-human-word:hover { background: rgba(255,255,255,0.1); }
   .tp-word.spoken { color: #a1a1aa; }
   .tp-word.current { color: #fff; background: rgba(14,114,237,0.45); }
 
@@ -1490,6 +1492,7 @@
   const LIBRARY_KEY = 'zoom_roleplay_studio_library_v1';
   const SETTINGS_KEY = 'zoom_roleplay_studio_settings_v1';
   const RESERVED_KEYWORDS = new Set(['unit', 'title', 'meeting', 'duration', 'human', 'disclosure', 'consent', 'check', 'pronounce']);
+  const SHORT_STOPWORDS = new Set(['a', 'to', 'in', 'of', 'on', 'the', 'and', 'for', 'is']);
   const DEFAULT_CONSENT = 'I understand and consent to being recorded, and this is for assessment purposes only.';
   const PREFERRED_AU_VOICES = [
     'en-AU-NatashaNeural', 'en-AU-WilliamNeural', 'en-AU-FreyaNeural', 'en-AU-DarrenNeural',
@@ -1500,6 +1503,7 @@
   const HEX_COLOR_RE = /^#[0-9a-f]{3,8}$/i;
   const AVATAR_PALETTE = ['#0e72ed', '#10b981', '#8b5cf6', '#f59e0b', '#ec4899', '#06b6d4', '#ef4444'];
   const MIME_CANDIDATES = [
+    'video/mp4;codecs=avc3.42E01E,mp4a.40.2',
     'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
     'video/mp4',
     'video/webm;codecs=vp9,opus',
@@ -1568,7 +1572,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
   // Bridge & Voices
   let bridgeOnline = false;
   let bridgeVoices = [];
-  const ttsCache = new Map(); // key -> { buffer, boundaries, duration }
+  const ttsCache = new Map();
 
   // Media & Audio Lifecycle
   let sharedCamStream = null;
@@ -1586,7 +1590,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
   let recordAudioDest = null;
   let studioVuRaf = 0;
 
-  // Deck slides: [{ id, name, type: 'image'|'pdf'|'docx', dataUrl, html }]
+  // Deck slides
   let deckSlides = [];
   let activeSlideIdx = -1;
 
@@ -1618,7 +1622,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
   let captionText = '';
   let captionVisible = false;
 
-  // SpeechRecognition (Edge-native + Local On-Device) state
+  // Script-Locked Alignment & SpeechRecognition state
   let recognition = null;
   let sttWanted = false;
   let sttRestartTimer = null;
@@ -1627,11 +1631,14 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
   let sttUseLocal = false;
   let isAiSpeaking = false;
   let aiEndedAtMs = 0;
-  let sttResultBaseIdx = 0;
+  let turnSttBaseIndex = 0;
   let sttLastResultCount = 0;
   let sttTurnPriorFinals = '';
   let sttSessionFinal = '';
   let turnAutoNextFired = false;
+  let scriptDisplayWords = [];
+  let scriptNormWords = [];
+  let scriptCursor = 0;
 
   // Recording state
   let isRecording = false;
@@ -1773,7 +1780,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     return '+0Hz';
   }
 
-  /* ==================== NORMALIZE & AUTO-NEXT FUZZY MATCHING ==================== */
+  /* ==================== SCRIPT-LOCKED ALIGNMENT & CURSOR AUTO-NEXT ==================== */
   function normalizeWords(str) {
     return String(str || '')
       .replace(/\[[^\]]*\]/g, ' ')
@@ -1802,72 +1809,116 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     return diffs;
   }
 
-  function wordsClose(spoken, expected) {
-    if (!spoken || !expected) return false;
-    if (spoken === expected) return true;
-    const minLen = Math.min(spoken.length, expected.length);
-    if (minLen >= 3) {
-      if ((spoken.startsWith(expected) || expected.startsWith(spoken)) && Math.abs(spoken.length - expected.length) <= 3) {
-        return true;
-      }
-      if (levenshtein1(spoken, expected) <= 1) return true;
+  function tokensMatch(spoken, target) {
+    if (!spoken || !target) return false;
+    if (spoken === target) return true;
+    if (spoken.length >= 4 && target.length >= 4) {
+      if (spoken.slice(0, 4) === target.slice(0, 4)) return true;
+      if (levenshtein1(spoken, target) <= 1) return true;
     }
     return false;
   }
 
-  function checkAutoNextTrigger(fullTranscript) {
-    if (!settings.autoNext || !inStudio || turnAutoNextFired) return;
+  function prepareHumanTurnScript(text) {
+    const rawTokens = sanitizeCaptionText(text).split(/\s+/).filter(Boolean);
+    const display = [];
+    const norm = [];
+    for (const tok of rawTokens) {
+      const n = tok.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (n) {
+        display.push(tok);
+        norm.push(n);
+      } else if (display.length) {
+        display[display.length - 1] += ' ' + tok;
+      }
+    }
+    scriptDisplayWords = display;
+    scriptNormWords = norm;
+    scriptCursor = 0;
+  }
+
+  function syncHumanTeleprompterHighlight() {
+    const els = document.querySelectorAll('#tp-script-line .tp-human-word');
+    if (!els.length) return;
+    for (let i = 0; i < els.length; i++) {
+      const wi = parseInt(els[i].dataset.wi, 10);
+      els[i].classList.toggle('spoken', wi < scriptCursor);
+      els[i].classList.toggle('current', wi === scriptCursor);
+    }
+  }
+
+  function renderHumanScriptLockedCaption() {
+    if (scriptCursor <= 0 || !scriptDisplayWords.length) {
+      clearLiveCaption();
+      return;
+    }
+    const humanDisplay = parsed.meta.humanName || 'You';
+    const revealed = scriptDisplayWords.slice(0, scriptCursor);
+    const rolling = revealed.slice(-18).join(' ');
+    setLiveCaption(humanDisplay, rolling, 2500);
+  }
+
+  function alignHumanTranscript(fullTranscript) {
+    if (!scriptNormWords.length) return;
+    const spokenWords = normalizeWords(fullTranscript);
+    if (!spokenWords.length) return;
+
+    const winEnd = Math.min(scriptNormWords.length - 1, scriptCursor + 8);
+    let matchedIdx = -1;
+
+    // 1. Anchor Lookahead using latest 1-3 spoken words
+    const startSpoken = Math.max(0, spokenWords.length - 3);
+    for (let sIdx = spokenWords.length - 1; sIdx >= startSpoken; sIdx--) {
+      const sw = spokenWords[sIdx];
+      for (let idx = scriptCursor; idx <= winEnd; idx++) {
+        const tw = scriptNormWords[idx];
+        if (!tokensMatch(sw, tw)) continue;
+
+        // Short stopword guard: require preceding spoken word to also match scriptNormWords[idx - 1]
+        if (SHORT_STOPWORDS.has(tw)) {
+          if (idx === 0 || sIdx === 0 || !tokensMatch(spokenWords[sIdx - 1], scriptNormWords[idx - 1])) {
+            continue;
+          }
+        }
+        matchedIdx = idx;
+        break;
+      }
+      if (matchedIdx !== -1) break;
+    }
+
+    if (matchedIdx !== -1) {
+      scriptCursor = Math.min(scriptNormWords.length, matchedIdx + 1);
+    } else if (spokenWords.length > scriptCursor) {
+      // 2. Word-Count Pace Fallback (gentle monotonic advance capped at +3 per event)
+      scriptCursor = Math.min(scriptNormWords.length, scriptCursor + 3, spokenWords.length);
+    }
+
+    if (scriptCursor > 0) {
+      renderHumanScriptLockedCaption();
+    }
+    syncHumanTeleprompterHighlight();
+    checkCursorAutoNext(spokenWords);
+  }
+
+  function checkCursorAutoNext(spokenWords) {
+    if (!settings.autoNext || !inStudio || turnAutoNextFired || !scriptNormWords.length) return;
     const item = studioTimeline[currentTurnIdx];
     if (!item || (item.kind !== 'human' && item.kind !== 'disclosure')) return;
 
-    const expectedWords = normalizeWords(item.text);
-    if (expectedWords.length < 2) return;
-    const endTail = expectedWords.length < 5 ? expectedWords.slice(-2) : expectedWords.slice(-3);
+    const atEnd = scriptCursor >= scriptNormWords.length ||
+      (scriptCursor >= scriptNormWords.length - 1 && spokenWords.length >= Math.floor(scriptNormWords.length * 0.85));
 
-    const spokenWords = normalizeWords(fullTranscript);
-    const minProgress = Math.max(2, Math.floor(expectedWords.length * 0.55));
-    if (spokenWords.length < minProgress) return;
-
-    const tailWindow = spokenWords.slice(-6);
-
-    const lastTwo = endTail.slice(-2);
-    let orderedHit = false;
-    for (let i = 0; i < tailWindow.length; i++) {
-      if (wordsClose(tailWindow[i], lastTwo[0])) {
-        for (let j = i + 1; j < tailWindow.length; j++) {
-          if (wordsClose(tailWindow[j], lastTwo[1])) {
-            orderedHit = true;
-            break;
-          }
-        }
-        if (orderedHit) break;
-      }
-    }
-
-    let countHit = false;
-    if (!orderedHit && endTail.length >= 3) {
-      let matches = 0;
-      const used = new Set();
-      for (const ew of endTail) {
-        for (let i = 0; i < tailWindow.length; i++) {
-          if (!used.has(i) && wordsClose(tailWindow[i], ew)) {
-            used.add(i);
-            matches++;
-            break;
-          }
-        }
-      }
-      if (matches >= 2) countHit = true;
-    }
-
-    if (orderedHit || countHit) {
-      turnAutoNextFired = true;
-      updateSttBadge('STT: Auto-Next...', 'ok');
+    if (atEnd) {
       if (autoNextTimer) clearTimeout(autoNextTimer);
+      const armedTurnIdx = currentTurnIdx;
+      updateSttBadge('STT: Auto-Next...', 'ok');
       autoNextTimer = setTimeout(() => {
         autoNextTimer = null;
-        if (inStudio) nextTurn();
-      }, 420);
+        if (inStudio && currentTurnIdx === armedTurnIdx && !turnAutoNextFired) {
+          turnAutoNextFired = true;
+          nextTurn();
+        }
+      }, 450);
     }
   }
 
@@ -1942,10 +1993,11 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
   }
 
   function resetUserSttBuffer() {
-    sttResultBaseIdx = sttLastResultCount;
+    turnSttBaseIndex = sttLastResultCount;
     sttTurnPriorFinals = '';
     sttSessionFinal = '';
     turnAutoNextFired = false;
+    scriptCursor = 0;
     if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
   }
 
@@ -2005,7 +2057,7 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
 
     rec.onstart = () => {
       console.log('[STT] onstart', { lang: rec.lang, processLocally: Boolean(rec.processLocally) });
-      sttResultBaseIdx = 0;
+      turnSttBaseIndex = 0;
       sttLastResultCount = 0;
       sttSessionFinal = '';
       syncSttListeningPill();
@@ -2013,25 +2065,24 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
 
     rec.onresult = (e) => {
       sttLastResultCount = e.results.length;
-      if (sttResultBaseIdx > e.results.length) sttResultBaseIdx = 0;
+      if (turnSttBaseIndex > e.results.length) turnSttBaseIndex = 0;
 
-      // Speaker-bleed guard: only suppress while AI is actively speaking (or brief 350ms natural tail)
       if (isAiSpeaking || (aiEndedAtMs > 0 && (performance.now() - aiEndedAtMs < 350))) {
-        sttResultBaseIdx = e.results.length;
+        turnSttBaseIndex = e.results.length;
         sttSessionFinal = '';
         return;
       }
 
       const item = studioTimeline[currentTurnIdx];
       if (!item || (item.kind !== 'human' && item.kind !== 'disclosure')) {
-        sttResultBaseIdx = e.results.length;
+        turnSttBaseIndex = e.results.length;
         sttSessionFinal = '';
         return;
       }
 
       let sessionFinal = '';
       let sessionInterim = '';
-      for (let i = sttResultBaseIdx; i < e.results.length; i++) {
+      for (let i = turnSttBaseIndex; i < e.results.length; i++) {
         const res = e.results[i];
         const txt = (res[0] && res[0].transcript) ? res[0].transcript : '';
         if (res.isFinal) sessionFinal += (sessionFinal ? ' ' : '') + txt.trim();
@@ -2042,10 +2093,8 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       const fullTranscript = [sttTurnPriorFinals, sessionFinal, sessionInterim].filter(Boolean).join(' ').trim();
       if (!fullTranscript) return;
 
-      const humanDisplay = parsed.meta.humanName || 'You';
-      const rolling = rollingTailWords(fullTranscript, 18);
-      setLiveCaption(humanDisplay, rolling, 2500);
-      checkAutoNextTrigger(fullTranscript);
+      // Script-Locked Alignment: use STT purely as a live voice-tracking cursor
+      alignHumanTranscript(fullTranscript);
     };
 
     rec.onerror = (err) => {
@@ -2091,7 +2140,6 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
           rec.start();
         }
       } else {
-        // Cloud recognition in Edge: plain start() with NO track argument
         rec.start();
       }
     } catch (e) {
@@ -3225,7 +3273,22 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
   function formatTeleprompterHtml(text, isAi) {
     const clean = stripInlineTags(text);
     if (!isAi) {
-      return escapeHtml(clean).replace(/\(([^)]+)\)/g, '<span class="tp-cue">($1)</span>');
+      // Preserve (acting cues) in muted italics while wrapping spoken words with 1-to-1 data-wi spans
+      const parts = clean.split(/(\([^)]+\))/g);
+      let wi = 0;
+      return parts.map(part => {
+        if (!part) return '';
+        if (/^\([^)]+\)$/.test(part)) {
+          return `<span class="tp-cue">${escapeHtml(part)}</span>`;
+        }
+        return part.split(/(\s+)/).map(seg => {
+          if (!seg || /^\s+$/.test(seg)) return seg;
+          const n = seg.toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (!n) return escapeHtml(seg);
+          const idx = wi++;
+          return `<span class="tp-word tp-human-word" data-wi="${idx}" title="Click to resync cursor here">${escapeHtml(seg)}</span>`;
+        }).join('');
+      }).join('');
     }
     const words = sanitizeCaptionText(clean).split(/\s+/).filter(Boolean);
     return words.map((w, i) => `<span class="tp-word" data-wi="${i}">${escapeHtml(w)}</span>`).join(' ');
@@ -3413,6 +3476,9 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     if (!item) {
       isAiSpeaking = false;
       aiEndedAtMs = 0;
+      scriptDisplayWords = [];
+      scriptNormWords = [];
+      scriptCursor = 0;
       syncSttListeningPill();
       return;
     }
@@ -3423,9 +3489,15 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
       isAiSpeaking = false;
       aiEndedAtMs = 0;
       setActiveSpeaker('human');
+      prepareHumanTurnScript(item.text);
       resetUserSttBuffer();
+      clearLiveCaption();
+      syncHumanTeleprompterHighlight();
       syncSttListeningPill();
     } else {
+      scriptDisplayWords = [];
+      scriptNormWords = [];
+      scriptCursor = 0;
       const myToken = playbackToken;
       playAiTurn(item, myToken);
     }
@@ -3927,6 +3999,22 @@ YOU: Great catch. Let's lock in those purchase orders by Friday and review progr
     $('director-panel').addEventListener('click', (e) => {
       const btn = e.target.closest('button');
       if (btn) btn.blur();
+    });
+
+    // Click any word in human teleprompter to manually resync scriptCursor
+    $('tp-script-line').addEventListener('click', (e) => {
+      const wordEl = e.target.closest('.tp-human-word');
+      if (!wordEl) return;
+      const item = studioTimeline[currentTurnIdx];
+      if (!item || (item.kind !== 'human' && item.kind !== 'disclosure')) return;
+      const wi = parseInt(wordEl.dataset.wi, 10);
+      if (isNaN(wi)) return;
+      scriptCursor = Math.max(0, Math.min(wi, scriptNormWords.length));
+      if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+      turnAutoNextFired = false;
+      syncHumanTeleprompterHighlight();
+      renderHumanScriptLockedCaption();
+      syncSttListeningPill();
     });
 
     document.addEventListener('click', (e) => {
