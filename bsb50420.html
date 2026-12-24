@@ -2446,7 +2446,7 @@ YOU: Fantastic. I appreciate your collaboration today—I will circulate the mee
           micCompNode.connect(micMakeupGain);
           micMakeupGain.connect(micGainNode);
           micGainNode.connect(micLimiterNode);
-          micMakeupGain.connect(micAnalyser);:
+          micMakeupGain.connect(micAnalyser);
           micLimiterNode.connect(recordAudioDest);
           micLimiterNode.connect(micSttDest);
 
@@ -4055,10 +4055,25 @@ YOU: Fantastic. I appreciate your collaboration today—I will circulate the mee
               // 2nd Space (or AI turn / already finished): go to next speaker
               advanceTurn();
             }
+          } else if (ev.key === 'ArrowLeft') {
+            ev.preventDefault();
+            activateTurn(currentTurnIdx - 1);
+          } else if (ev.key === 'ArrowRight') {
+            ev.preventDefault();
+            advanceTurn();
+          } else if (ev.shiftKey && (ev.key === 'S' || ev.key === 's')) {
+            if (isRecording) {
+              ev.preventDefault();
+              stopRecording();
+            }
+          } else if ((ev.key === 'm' || ev.key === 'M') && !ev.ctrlKey && !ev.metaKey) {
+            $('btn-mark').click();
           }
-
+        });
+      }
 
       /* ================= BOOTSTRAP ================= */
+
       function init() {
         syncLobbyControlsFromSettings();
         const proj = getActiveProject();
