@@ -1510,6 +1510,8 @@ YOU: Fantastic. I appreciate your collaboration today—I will circulate the mee
       let activeSpeakingId = null;
       let activeAiSources = [];
       let pendingTimers = [];
+      const ttsCache = new Map();
+      
       let chatMessages = [];
       let reviewMarkers = [];
 
@@ -2675,6 +2677,49 @@ YOU: Fantastic. I appreciate your collaboration today—I will circulate the mee
         return await res.json();
       }
 
+            function getOrFetchTurnAudio(turn) {
+        const castMember = parsed.castMap[turn.speakerId] || {
+          voice: PREFERRED_AU_VOICES[0],
+          rate: 1.05,
+          pitch: 1.0
+        };
+        const ttsText = applyPronounceMap(turn.spokenDisplay, parsed.meta.pronounce);
+        const key = `${castMember.voice}|${castMember.rate}|${castMember.pitch}|${ttsText}`;
+        if (ttsCache.has(key)) return ttsCache.get(key);
+
+        const promise = (async () => {
+          await ensureAudioGraph();
+          const data = await fetchBridgeTts(ttsText, castMember.voice, castMember.rate, castMember.pitch);
+          const bin = atob(data.audioBase64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const decoded = await studioAudioCtx.decodeAudioData(bytes.buffer.slice(0));
+          const { buffer, trimOffsetSec } = trimAndNormaliseBuffer(decoded, 0.085, 0.85);
+          return {
+            buffer,
+            trimOffsetSec,
+            boundaries: Array.isArray(data.boundaries) ? data.boundaries : []
+          };
+        })().catch(err => {
+          ttsCache.delete(key);
+          throw err;
+        });
+
+        ttsCache.set(key, promise);
+        return promise;
+      }
+
+      function prefetchUpcomingAiTurns(fromIdx, lookahead = 3) {
+        if (!bridgeOnline || !parsed) return;
+        for (let i = fromIdx; i <= fromIdx + lookahead && i < parsed.turns.length; i++) {
+          const t = parsed.turns[i];
+          if (t && !t.isHuman) {
+            getOrFetchTurnAudio(t).catch(() => {});
+          }
+        }
+      }
+
+
       function cancelAllPlayback() {
         playbackToken++;
         isAiSpeaking = false;
@@ -2730,24 +2775,17 @@ YOU: Fantastic. I appreciate your collaboration today—I will circulate the mee
           }
         };
 
-        if (bridgeOnline) {
+                if (bridgeOnline) {
           try {
-            const data = await fetchBridgeTts(ttsText, castMember.voice, castMember.rate, castMember.pitch);
-            if (tok !== playbackToken) { isAiSpeaking = false; return; }
-            const bin = atob(data.audioBase64);
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            const decoded = await studioAudioCtx.decodeAudioData(bytes.buffer.slice(0));
+            const { buffer, trimOffsetSec, boundaries } = await getOrFetchTurnAudio(turn);
             if (tok !== playbackToken) { isAiSpeaking = false; return; }
 
-            const { buffer, trimOffsetSec } = trimAndNormaliseBuffer(decoded, 0.085, 0.85);
             const src = studioAudioCtx.createBufferSource();
             src.buffer = buffer;
             src.connect(aiEqHp);
             activeAiSources.push(src);
 
             // Word-by-word YouTube-style AI streaming captions
-            const boundaries = Array.isArray(data.boundaries) ? data.boundaries : [];
             if (boundaries.length > 0) {
               const accWords = [];
               boundaries.forEach(b => {
@@ -2773,6 +2811,7 @@ YOU: Fantastic. I appreciate your collaboration today—I will circulate the mee
             console.warn('Edge-TTS bridge failed, falling back to speechSynthesis:', err);
           }
         }
+
 
         // Browser speechSynthesis fallback
         if (window.speechSynthesis) {
@@ -2845,6 +2884,7 @@ YOU: Fantastic. I appreciate your collaboration today—I will circulate the mee
           : 'End of script';
 
         executeTurnActions(turn);
+        prefetchUpcomingAiTurns(currentTurnIdx + 1);
 
         if (turn.isHuman) {
           isAiSpeaking = false;
