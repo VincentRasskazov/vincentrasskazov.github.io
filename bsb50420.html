@@ -1378,7 +1378,7 @@
   <div id="countdown-overlay" class="modal-backdrop hidden">
     <div style="text-align:center;">
       <div class="countdown-num" id="countdown-num">3</div>
-      <div style="color:var(--text-1);margin-top:8px;">Recording starts shortly — teleprompter stays hidden</div>
+      <div style="color:var(--text-1);margin-top:8px;">Recording starts shortly</div>
     </div>
   </div>
 
@@ -2446,7 +2446,7 @@ YOU: Fantastic. I appreciate your collaboration today—I will circulate the mee
           micCompNode.connect(micMakeupGain);
           micMakeupGain.connect(micGainNode);
           micGainNode.connect(micLimiterNode);
-          micLimiterNode.connect(micAnalyser);
+          micMakeupGain.connect(micAnalyser);:
           micLimiterNode.connect(recordAudioDest);
           micLimiterNode.connect(micSttDest);
 
@@ -2485,7 +2485,7 @@ YOU: Fantastic. I appreciate your collaboration today—I will circulate the mee
           micCompNode.ratio.value = 1;
           micMakeupGain.gain.value = 1.0;
         }
-        micGainNode.gain.value = micMuted ? 0 : settings.micVolume;
+        micGainNode.gain.value = (micMuted || isAiSpeaking) ? 0 : settings.micVolume;
         aiGainNode.gain.value = settings.aiVolume;
 
         if (settings.zoomCallEq) {
@@ -2585,11 +2585,13 @@ YOU: Fantastic. I appreciate your collaboration today—I will circulate the mee
         }
       }
 
-      function startMicMeterLoop() {
+            function startMicMeterLoop() {
         if (meterRafId) cancelAnimationFrame(meterRafId);
         const buf = new Uint8Array(128);
+        let micGateHoldUntil = 0;
+
         const tick = () => {
-          if (micAnalyser) {
+          if (micAnalyser && studioAudioCtx && micGainNode) {
             micAnalyser.getByteTimeDomainData(buf);
             let sum = 0;
             for (let i = 0; i < buf.length; i++) {
@@ -2597,7 +2599,17 @@ YOU: Fantastic. I appreciate your collaboration today—I will circulate the mee
               sum += v * v;
             }
             const rms = Math.sqrt(sum / buf.length);
-            const pct = Math.min(100, Math.round(rms * 280));
+            const nowMs = performance.now();
+            const isTalking = rms > 0.022;
+            if (isTalking) micGateHoldUntil = nowMs + 320;
+
+            // Auto-mute completely during AI turns or manual mute; gate quiet clicks when silent
+            const gateOpen = !micMuted && !isAiSpeaking && (isTalking || nowMs < micGateHoldUntil);
+            const targetGain = gateOpen ? settings.micVolume : 0;
+            const timeConst = gateOpen ? 0.008 : 0.035;
+            micGainNode.gain.setTargetAtTime(targetGain, studioAudioCtx.currentTime, timeConst);
+
+            const pct = gateOpen ? Math.min(100, Math.round(rms * 280)) : 0;
             const lFill = $('lobby-mic-meter');
             const mFill = $('mix-mic-meter');
             if (lFill) lFill.style.width = pct + '%';
@@ -2605,16 +2617,17 @@ YOU: Fantastic. I appreciate your collaboration today—I will circulate the mee
             if ($('lobby-mic-db')) $('lobby-mic-db').textContent = pct + '%';
             if ($('mix-mic-db')) $('mix-mic-db').textContent = pct + '%';
 
-            // Highlight human tile green when speaking
-            if (inStudio && !isAiSpeaking && !micMuted) {
+            // Highlight human tile green only when actually talking
+            if (inStudio) {
               const humanTile = document.querySelector('.z-tile[data-id="YOU"]');
-              if (humanTile) humanTile.classList.toggle('speaking', rms > 0.025);
+              if (humanTile) humanTile.classList.toggle('speaking', gateOpen && isTalking);
             }
           }
           meterRafId = requestAnimationFrame(tick);
         };
         meterRafId = requestAnimationFrame(tick);
       }
+
 
       /* ================= NORMALISE & TRIM AUDIO BUFFER ================= */
       function trimAndNormaliseBuffer(audioBuffer, targetRms = 0.085, peakCap = 0.85) {
@@ -4029,23 +4042,21 @@ YOU: Fantastic. I appreciate your collaboration today—I will circulate the mee
 
           if (ev.code === 'Space') {
             ev.preventDefault();
-            advanceTurn();
-          } else if (ev.key === 'ArrowLeft') {
-            ev.preventDefault();
-            activateTurn(currentTurnIdx - 1);
-          } else if (ev.key === 'ArrowRight') {
-            ev.preventDefault();
-            advanceTurn();
-          } else if (ev.shiftKey && (ev.key === 'S' || ev.key === 's')) {
-            if (isRecording) {
-              ev.preventDefault();
-              stopRecording();
+            const curTurn = parsed && parsed.turns[currentTurnIdx];
+            if (curTurn && curTurn.isHuman && scriptCursor < scriptNormWords.length) {
+              // 1st Space: finish caption & teleprompter to the end of your line
+              clearTimeout(autoNextTimer);
+              turnAutoNextFired = true;
+              scriptCursor = scriptNormWords.length;
+              syllableOffset = totalScriptSyllables - lastRawSpokenSyllables;
+              renderHumanScriptLockedCaption(curTurn.speakerName);
+              syncHumanTeleprompterHighlight();
+            } else {
+              // 2nd Space (or AI turn / already finished): go to next speaker
+              advanceTurn();
             }
-          } else if ((ev.key === 'm' || ev.key === 'M') && !ev.ctrlKey && !ev.metaKey) {
-            $('btn-mark').click();
           }
-        });
-      }
+
 
       /* ================= BOOTSTRAP ================= */
       function init() {
